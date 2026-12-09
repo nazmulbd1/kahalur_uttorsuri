@@ -7,6 +7,7 @@ import { io, type Socket } from "socket.io-client";
 import { useAuthStore } from "@/lib/store/auth";
 import { useChatStore } from "@/lib/store/chat";
 import { getChatMessages, getChatPresence, getUnreadCount } from "@/lib/api/chat";
+import { getSocketToken } from "@/lib/api/auth";
 import { USE_MOCK } from "@/lib/api/axios";
 import { formatNumber } from "@/lib/utils/format";
 import type { ChatMessage, ReactionType, User } from "@/types";
@@ -235,7 +236,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     let hasConnectedOnce = false;
     const socket = io(process.env.NEXT_PUBLIC_SOCKET_URL || "", {
       withCredentials: true,
-      transports: ["websocket", "polling"],
+      transports: ["polling", "websocket"],
+      auth: (cb) => {
+        getSocketToken()
+          .then((res) => cb({ token: res.data?.token }))
+          .catch(() => cb({}));
+      },
     });
     socketRef.current = socket;
 

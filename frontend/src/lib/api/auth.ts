@@ -351,3 +351,12 @@ export async function restoreAccount(): Promise<ApiResponse<{ user: User }>> {
   const res = await apiClient.post("/auth/restore-account");
   return res.data;
 }
+
+/** ক্রস-অরিজিন Socket.IO কানেকশনের জন্য শর্ট-লাইভড অ্যাক্সেস টোকেন */
+export async function getSocketToken(): Promise<ApiResponse<{ token: string }>> {
+  if (USE_MOCK) {
+    return successResponse({ token: "mock-socket-token" });
+  }
+  const res = await apiClient.get("/auth/socket-token");
+  return res.data;
+}

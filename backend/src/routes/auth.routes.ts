@@ -52,6 +52,7 @@ router.post("/logout", authCtrl.logout);
 router.post("/refresh", authCtrl.refresh);
 
 router.get("/me", protect, authCtrl.getMe);
+router.get("/socket-token", protect, requireApproved, authCtrl.getSocketToken);
 
 router.post(
   "/delete-account",

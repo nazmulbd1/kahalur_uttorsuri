@@ -378,6 +378,19 @@ export const getMe = catchAsync(async (req: Request, res: Response) => {
   return sendSuccess(res, serializeUser(req.user), m.common.success);
 });
 
+/** ক্রস-ডোমেইন Socket.IO হ্যান্ডশেকের জন্য শর্ট-লাইভড টোকেন */
+export const getSocketToken = catchAsync(async (req: Request, res: Response) => {
+  const m = getMessages(req.locale || DEFAULT_LOCALE);
+  if (!req.user) {
+    throw new AppError(m.auth.loginRequired, 401, "UNAUTHORIZED");
+  }
+  const token = signAccessToken({
+    userId: String(req.user._id),
+    role: req.user.role,
+  });
+  return sendSuccess(res, { token }, m.common.success);
+});
+
 export const changePassword = catchAsync(
   async (req: Request, res: Response) => {
     const m = getMessages(req.locale || DEFAULT_LOCALE);
