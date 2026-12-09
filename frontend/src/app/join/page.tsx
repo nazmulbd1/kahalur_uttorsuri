@@ -133,7 +133,13 @@ export default function JoinPage() {
         toast.error(res.message || t("errorToast"));
       }
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || t("errorToast"));
+      const error = err?.response?.data;
+      toast.error(error?.message || t("errorToast"));
+      if (error?.code === "EMAIL_DELIVERY_FAILED" && error?.data?.email) {
+        router.push(
+          `/verify-email?email=${encodeURIComponent(error.data.email)}&retry=1`
+        );
+      }
     }
   };
 

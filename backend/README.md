@@ -39,9 +39,18 @@ ADMIN_EMAIL=admin@kahaluruttorsuri.org
 ADMIN_PHONE=01711223344
 ADMIN_PASSWORD=Admin@123456
 ADMIN_NAME=মোঃ আব্দুল হাকিম
+MAIL_USER=your-gmail-address@gmail.com
+MAIL_APP_PASSWORD=your-google-app-password
+# Brevo HTTPS API (recommended for Render)
+BREVO_API_KEY=your-brevo-api-key
+MAIL_FROM_EMAIL=your-verified-sender@gmail.com
+MAIL_FROM_NAME="আমরা কাহালুর উত্তরসূরী"
+# Optional Gmail SMTP fallback for local development
+MAIL_FROM="আমরা কাহালুর উত্তরসূরী <your-gmail-address@gmail.com>"
 ```
 
 > **নোট:** Cloudinary কী ফাঁকা থাকলে ডেভেলপমেন্টে ছবিগুলো স্বয়ংক্রিয়ভাবে `backend/uploads/` ফোল্ডারে সংরক্ষিত হবে এবং `/uploads/...` থেকে সার্ভ হবে।
+> **ইমেইল:** Render Free outbound SMTP ports `25`, `465`, এবং `587` ব্লক করে। তাই Render-এ OTP পাঠাতে Brevo-তে একটি verified sender যোগ করে `BREVO_API_KEY`, `MAIL_FROM_EMAIL` (Brevo-তে verified sender), এবং ঐচ্ছিক `MAIL_FROM_NAME` backend service-এর Environment-এ সেট করুন। `MAIL_USER` ও `MAIL_APP_PASSWORD` Gmail SMTP fallback হিসেবে শুধু local development-এ ব্যবহার করুন; এগুলো Render Free-তে কাজ করবে না।
 
 ### ৩. প্রাথমিক অ্যাডমিন, ক্যাটাগরি ও সেটিংস Seed করুন
 ```bash

@@ -101,7 +101,24 @@ export const register = catchAsync(async (req: Request, res: Response) => {
     otpLastSentAt: now,
   });
 
-  void sendOtpEmail(user.email, user.name, otp, user.preferredLang);
+  const emailSent = await sendOtpEmail(
+    user.email,
+    user.name,
+    otp,
+    user.preferredLang
+  );
+  if (!emailSent) {
+    user.otpHash = undefined;
+    user.otpExpiresAt = undefined;
+    user.otpLastSentAt = undefined;
+    await user.save({ validateBeforeSave: false });
+    throw new AppError(
+      m.auth.otpDeliveryFailed,
+      503,
+      "EMAIL_DELIVERY_FAILED",
+      { email: user.email, emailVerified: false }
+    );
+  }
 
   return sendSuccess(
     res,
@@ -205,12 +222,25 @@ export const resendOtp = catchAsync(async (req: Request, res: Response) => {
   user.otpLastSentAt = now;
   await user.save({ validateBeforeSave: false });
 
-  void sendOtpEmail(
+  const emailSent = await sendOtpEmail(
     user.email,
     user.name,
     otp,
     user.preferredLang === "bn" ? "bn" : "en"
   );
+  if (!emailSent) {
+    user.otpHash = undefined;
+    user.otpExpiresAt = undefined;
+    user.otpAttempts = 0;
+    user.otpLastSentAt = undefined;
+    await user.save({ validateBeforeSave: false });
+    throw new AppError(
+      m.auth.otpDeliveryFailed,
+      503,
+      "EMAIL_DELIVERY_FAILED",
+      { email: user.email, emailVerified: false }
+    );
+  }
 
   return sendSuccess(res, { email: user.email }, genericMessage);
 });

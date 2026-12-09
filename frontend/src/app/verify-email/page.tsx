@@ -63,6 +63,7 @@ function VerifyEmailContent() {
   const t = useTranslations("auth.verify");
   const searchParams = useSearchParams();
   const initialEmail = searchParams.get("email") || "";
+  const canResendImmediately = searchParams.get("retry") === "1";
 
   const [email, setEmail] = React.useState(initialEmail);
   const [editingEmail, setEditingEmail] = React.useState(!initialEmail);
@@ -76,7 +77,9 @@ function VerifyEmailContent() {
   } | null>(null);
 
   const [otpSecondsLeft, setOtpSecondsLeft] = React.useState(600);
-  const [cooldown, setCooldown] = React.useState(initialEmail ? 60 : 0);
+  const [cooldown, setCooldown] = React.useState(
+    initialEmail && !canResendImmediately ? 60 : 0
+  );
 
   const inputRefs = React.useRef<Array<HTMLInputElement | null>>([]);
 

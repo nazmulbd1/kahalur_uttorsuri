@@ -42,6 +42,8 @@ export const enMessages = {
     registerPhoneExists: "An application/account already exists with this mobile number",
     registerSuccess:
       "Application created. Please verify your email using the 6-digit code sent to your inbox.",
+    otpDeliveryFailed:
+      "Your application was created, but the verification email could not be sent. Please try requesting a new code.",
     invalidOtpOrEmail: "Invalid email or verification code",
     emailAlreadyVerified: "Your email is already verified",
     otpNotFound: "No active OTP found. Please request a new code",

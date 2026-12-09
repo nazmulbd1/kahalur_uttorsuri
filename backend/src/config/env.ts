@@ -26,6 +26,10 @@ export const env = {
   ADMIN_NAME: process.env.ADMIN_NAME || "Nazmul Sheikh Nahid",
   MAIL_USER: process.env.MAIL_USER || "",
   MAIL_APP_PASSWORD: process.env.MAIL_APP_PASSWORD || "",
+  BREVO_API_KEY: process.env.BREVO_API_KEY || "",
+  MAIL_FROM_EMAIL:
+    process.env.MAIL_FROM_EMAIL || process.env.MAIL_USER || "",
+  MAIL_FROM_NAME: process.env.MAIL_FROM_NAME || "আমরা কাহালুর উত্তরসূরী",
   MAIL_FROM:
     process.env.MAIL_FROM ||
     (process.env.MAIL_USER
