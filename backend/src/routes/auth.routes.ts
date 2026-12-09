@@ -1,0 +1,91 @@
+import { Router } from "express";
+import * as authCtrl from "../controllers/auth.controller";
+import { protect, requireApproved } from "../middlewares/auth.middleware";
+import {
+  authLimiter,
+  resendOtpLimiter,
+} from "../middlewares/rateLimit.middleware";
+import { uploadImageMiddleware } from "../middlewares/upload.middleware";
+import { validateBody } from "../middlewares/validate.middleware";
+import {
+  createChangePasswordSchema,
+  createDeleteAccountSchema,
+  createLoginSchema,
+  createRegisterSchema,
+  createResendOtpSchema,
+  createUpdateProfileSchema,
+  createVerifyEmailSchema,
+} from "../validators/auth.validator";
+
+const router = Router();
+
+router.post(
+  "/register",
+  authLimiter,
+  uploadImageMiddleware.single("avatar"),
+  validateBody(createRegisterSchema),
+  authCtrl.register
+);
+
+router.post(
+  "/verify-email",
+  authLimiter,
+  validateBody(createVerifyEmailSchema),
+  authCtrl.verifyEmail
+);
+
+router.post(
+  "/resend-otp",
+  resendOtpLimiter,
+  validateBody(createResendOtpSchema),
+  authCtrl.resendOtp
+);
+
+router.post(
+  "/login",
+  authLimiter,
+  validateBody(createLoginSchema),
+  authCtrl.login
+);
+
+router.post("/logout", authCtrl.logout);
+router.post("/refresh", authCtrl.refresh);
+
+router.get("/me", protect, authCtrl.getMe);
+
+router.post(
+  "/delete-account",
+  protect,
+  requireApproved,
+  validateBody(createDeleteAccountSchema),
+  authCtrl.requestDeleteAccount
+);
+
+router.post("/restore-account", protect, authCtrl.restoreAccount);
+
+router.patch(
+  "/change-password",
+  protect,
+  requireApproved,
+  validateBody(createChangePasswordSchema),
+  authCtrl.changePassword
+);
+
+router.patch(
+  "/profile",
+  protect,
+  requireApproved,
+  uploadImageMiddleware.single("avatar"),
+  validateBody(createUpdateProfileSchema),
+  authCtrl.updateProfile
+);
+
+router.patch(
+  "/avatar",
+  protect,
+  requireApproved,
+  uploadImageMiddleware.single("avatar"),
+  authCtrl.updateAvatar
+);
+
+export default router;

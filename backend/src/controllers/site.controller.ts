@@ -1,0 +1,165 @@
+import type { Request, Response } from "express";
+import { Post } from "../models/Post";
+import { User } from "../models/User";
+import { SiteSettings } from "../models/SiteSettings";
+import { DEFAULT_LOCALE, getMessages } from "../locales";
+import { sendSuccess } from "../utils/apiResponse";
+import { catchAsync } from "../utils/catchAsync";
+import { serializeSiteSettings } from "../utils/serializers";
+import { normalizeLocalizedText } from "../utils/localized";
+
+async function getOrCreateSettings() {
+  let settings = await SiteSettings.findOne({ key: "default" });
+  if (!settings) {
+    settings = await SiteSettings.create({ key: "default" });
+  }
+  return settings;
+}
+
+export const getSiteStats = catchAsync(async (req: Request, res: Response) => {
+  const m = getMessages(req.locale || DEFAULT_LOCALE);
+  const [totalPosts, totalMembers, settings] = await Promise.all([
+    Post.countDocuments({ status: "published" }),
+    User.countDocuments({ status: "approved", isPlaceholder: { $ne: true } }),
+    getOrCreateSettings(),
+  ]);
+
+  const currentYear = new Date().getFullYear();
+  const years = Math.max(1, currentYear - 2020);
+
+  return sendSuccess(
+    res,
+    {
+      totalPosts: settings.stats?.totalPosts ?? totalPosts,
+      totalMembers: settings.stats?.totalMembers ?? totalMembers,
+      totalBeneficiaries: settings.stats?.totalBeneficiaries ?? 5200,
+      years: settings.stats?.years ?? years,
+    },
+    m.common.success
+  );
+});
+
+export const getSiteSettings = catchAsync(
+  async (req: Request, res: Response) => {
+    const m = getMessages(req.locale || DEFAULT_LOCALE);
+    const settings = await getOrCreateSettings();
+    return sendSuccess(res, serializeSiteSettings(settings), m.common.success);
+  }
+);
+
+export const updateSiteSettings = catchAsync(
+  async (req: Request, res: Response) => {
+    const m = getMessages(req.locale || DEFAULT_LOCALE);
+    const settings = await getOrCreateSettings();
+    const b = req.body;
+
+    if (b.orgName !== undefined || b.organizationName !== undefined) {
+      settings.orgName = normalizeLocalizedText(b.orgName ?? b.organizationName);
+    }
+    if (b.tagline !== undefined) {
+      settings.tagline = normalizeLocalizedText(b.tagline);
+    }
+    if (b.about !== undefined || b.description !== undefined) {
+      settings.about = normalizeLocalizedText(b.about ?? b.description);
+    }
+    if (b.mission !== undefined) {
+      settings.mission = normalizeLocalizedText(b.mission);
+    }
+    if (b.vision !== undefined) {
+      settings.vision = normalizeLocalizedText(b.vision);
+    }
+    if (b.foundedYear !== undefined) settings.foundedYear = b.foundedYear;
+    if (b.heroText !== undefined || b.heroTitle !== undefined) {
+      settings.heroText = normalizeLocalizedText(b.heroText ?? b.heroTitle);
+    }
+    if (b.heroSubtitle !== undefined) {
+      settings.heroSubtitle = normalizeLocalizedText(b.heroSubtitle);
+    }
+
+    if (b.contact) {
+      if (b.contact.phone !== undefined) settings.contact.phone = b.contact.phone;
+      if (b.contact.email !== undefined) settings.contact.email = b.contact.email;
+      if (b.contact.address !== undefined) {
+        settings.contact.address = normalizeLocalizedText(b.contact.address);
+      }
+      if (b.contact.mapEmbed !== undefined) settings.contact.mapEmbed = b.contact.mapEmbed;
+    }
+    if (b.phone !== undefined) settings.contact.phone = b.phone;
+    if (b.email !== undefined) settings.contact.email = b.email;
+    if (b.address !== undefined) {
+      settings.contact.address = normalizeLocalizedText(b.address);
+    }
+    if (b.mapEmbed !== undefined) settings.contact.mapEmbed = b.mapEmbed;
+
+    if (b.social) {
+      if (b.social.facebookGroup !== undefined)
+        settings.social.facebookGroup = b.social.facebookGroup;
+      if (b.social.facebookPage !== undefined)
+        settings.social.facebookPage = b.social.facebookPage;
+      if (b.social.youtube !== undefined)
+        settings.social.youtube = b.social.youtube;
+    }
+    if (b.facebookGroup !== undefined)
+      settings.social.facebookGroup = b.facebookGroup;
+    if (b.facebookPage !== undefined)
+      settings.social.facebookPage = b.facebookPage;
+    if (b.youtube !== undefined) settings.social.youtube = b.youtube;
+
+    if (b.stats) {
+      settings.stats = {
+        ...settings.stats,
+        ...b.stats,
+      };
+    }
+
+    await settings.save();
+    return sendSuccess(
+      res,
+      serializeSiteSettings(settings),
+      m.site.settingsSaved
+    );
+  }
+);
+
+export const updateSiteStats = catchAsync(
+  async (req: Request, res: Response) => {
+    const m = getMessages(req.locale || DEFAULT_LOCALE);
+    const settings = await getOrCreateSettings();
+    const { totalPosts, totalMembers, totalBeneficiaries, years } = req.body;
+
+    if (totalPosts !== undefined) settings.stats.totalPosts = Number(totalPosts);
+    if (totalMembers !== undefined)
+      settings.stats.totalMembers = Number(totalMembers);
+    if (totalBeneficiaries !== undefined)
+      settings.stats.totalBeneficiaries = Number(totalBeneficiaries);
+    if (years !== undefined) settings.stats.years = Number(years);
+
+    await settings.save();
+    return sendSuccess(res, settings.stats, m.site.statsUpdated);
+  }
+);
+
+export const getTeam = catchAsync(async (req: Request, res: Response) => {
+  const m = getMessages(req.locale || DEFAULT_LOCALE);
+  const members = await User.find({
+    status: "approved",
+    isPlaceholder: { $ne: true },
+  })
+    .select("name avatar role occupation bio bloodGroup createdAt")
+    .sort({ role: 1, createdAt: 1 })
+    .lean();
+
+  const safeTeam = members.map((mem) => ({
+    _id: String(mem._id),
+    name: mem.name,
+    avatar: mem.avatar?.url || "",
+    role: mem.role,
+    status: "approved",
+    profession: mem.occupation || m.common.volunteerFallback,
+    bio: mem.bio || "",
+    bloodGroup: mem.bloodGroup || "",
+    createdAt: mem.createdAt,
+  }));
+
+  return sendSuccess(res, safeTeam, m.common.success);
+});

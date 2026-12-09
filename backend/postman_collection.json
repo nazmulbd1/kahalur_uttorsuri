@@ -1,0 +1,106 @@
+{
+  "info": {
+    "name": "আমরা কাহালুর উত্তরসূরী — REST API",
+    "_postman_id": "kahalur-uttorsuri-api-v1",
+    "description": "আমরা কাহালুর উত্তরসূরী স্বেচ্ছাসেবী সংগঠনের সম্পূর্ণ REST API কালেকশন। কুকি-ভিত্তিক httpOnly JWT অথেনটিকেশন ব্যবহৃত হয়েছে।",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Member Application",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "মোঃ আসলাম আলী", "type": "text" },
+                { "key": "fatherName", "value": "মোঃ কাসেম আলী", "type": "text" },
+                { "key": "phone", "value": "01777889900", "type": "text" },
+                { "key": "email", "value": "aslam@example.com", "type": "text" },
+                { "key": "dateOfBirth", "value": "1998-05-10", "type": "text" },
+                { "key": "bloodGroup", "value": "O+", "type": "text" },
+                { "key": "profession", "value": "ছাত্র", "type": "text" },
+                { "key": "education", "value": "স্নাতক", "type": "text" },
+                { "key": "presentAddress", "value": "কাহালু, বগুড়া", "type": "text" },
+                { "key": "permanentAddress", "value": "পাইকড়, কাহালু, বগুড়া", "type": "text" },
+                { "key": "motivation", "value": "মানুষের সেবায় কাজ করতে চাই", "type": "text" },
+                { "key": "password", "value": "Secret@123", "type": "text" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"admin@kahaluruttorsuri.org\",\n  \"password\": \"Admin@123456\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Me",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" }
+        },
+        {
+          "name": "Refresh Token",
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/refresh" }
+        },
+        {
+          "name": "Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/auth/logout" }
+        }
+      ]
+    },
+    {
+      "name": "Public",
+      "item": [
+        { "name": "Get Posts", "request": { "method": "GET", "url": "{{baseUrl}}/posts?page=1&limit=6" } },
+        { "name": "Get Archive", "request": { "method": "GET", "url": "{{baseUrl}}/posts/archive" } },
+        { "name": "Get Categories", "request": { "method": "GET", "url": "{{baseUrl}}/categories" } },
+        { "name": "Get Stats", "request": { "method": "GET", "url": "{{baseUrl}}/site/stats" } },
+        { "name": "Get Settings", "request": { "method": "GET", "url": "{{baseUrl}}/site/settings" } },
+        { "name": "Get Team", "request": { "method": "GET", "url": "{{baseUrl}}/team" } },
+        {
+          "name": "Submit Contact",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/contact",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"মোঃ করিম\",\n  \"email\": \"karim@example.com\",\n  \"phone\": \"01711000000\",\n  \"subject\": \"সহায়তা প্রসঙ্গে\",\n  \"message\": \"আমাদের এলাকায় একজন অসুস্থ রোগীর জন্য সাহায্য প্রয়োজন।\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        { "name": "Dashboard", "request": { "method": "GET", "url": "{{baseUrl}}/admin/dashboard" } },
+        { "name": "Applications", "request": { "method": "GET", "url": "{{baseUrl}}/admin/applications?status=pending" } },
+        { "name": "Members", "request": { "method": "GET", "url": "{{baseUrl}}/admin/members" } },
+        { "name": "Contact Messages", "request": { "method": "GET", "url": "{{baseUrl}}/admin/contact-messages" } }
+      ]
+    },
+    {
+      "name": "Chat",
+      "item": [
+        { "name": "Chat Status", "request": { "method": "GET", "url": "{{baseUrl}}/chat/status" } },
+        { "name": "Request Chat Access", "request": { "method": "POST", "url": "{{baseUrl}}/chat/request" } },
+        { "name": "Get Chat Messages", "request": { "method": "GET", "url": "{{baseUrl}}/chat/messages?limit=30" } }
+      ]
+    }
+  ]
+}

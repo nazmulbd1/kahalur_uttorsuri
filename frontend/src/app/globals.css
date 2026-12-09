@@ -1,0 +1,185 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================
+   আমরা কাহালুর উত্তরসূরী - ডিজাইন সিস্টেম
+   লোগোর কালার অনুযায়ী:
+   Primary (গাঢ় নীল): #1F2A8A
+   Accent (লাল): #E11D1D
+   Success (সবুজ): #0E9F5A
+   ============================================ */
+
+:root {
+  --background: #f7f8fc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #1f2a8a;
+
+  --primary: #1f2a8a;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1ff;
+  --secondary-foreground: #1f2a8a;
+  --accent: #e11d1d;
+  --accent-foreground: #ffffff;
+  --success: #0e9f5a;
+  --success-foreground: #ffffff;
+  --destructive: #e11d1d;
+  --destructive-foreground: #ffffff;
+
+  --radius: 1rem;
+}
+
+.dark {
+  --background: #0b1020;
+  --foreground: #e2e8f0;
+  --card: #131a2e;
+  --card-foreground: #e2e8f0;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --border: #1e2a4a;
+  --input: #1e2a4a;
+  --ring: #4f5bd5;
+
+  --primary: #4f5bd5;
+  --primary-foreground: #ffffff;
+  --secondary: #1e2a4a;
+  --secondary-foreground: #c7d2fe;
+  --accent: #f87171;
+  --accent-foreground: #ffffff;
+  --success: #34d399;
+  --success-foreground: #052e16;
+  --destructive: #f87171;
+  --destructive-foreground: #ffffff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --font-sans: var(--font-inter), var(--font-hind), system-ui, sans-serif;
+
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 0.25rem);
+  --radius-2xl: calc(var(--radius) + 0.5rem);
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html[lang="en"] {
+  --font-sans: var(--font-inter), var(--font-hind), system-ui, sans-serif;
+}
+
+html[lang="bn"] {
+  --font-sans: var(--font-hind), var(--font-inter), system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: opacity 0.18s ease-in-out;
+}
+
+html[lang="bn"] body {
+  line-height: 1.7;
+}
+
+html.locale-switching body {
+  opacity: 0.72;
+}
+
+/* কাস্টম স্ক্রলবার */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--muted);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--primary);
+  border-radius: 9999px;
+  opacity: 0.6;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* Tiptap editor styling */
+.tiptap {
+  min-height: 200px;
+  padding: 0.75rem 1rem;
+  outline: none;
+}
+.tiptap:focus {
+  outline: none;
+}
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--muted-foreground);
+  pointer-events: none;
+  height: 0;
+}
+.tiptap img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+/* প্রজেকশন গ্লো */
+.glass {
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* কাউন্ট ব্যাজ হালকা পালস */
+@keyframes gentle-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(225, 29, 29, 0.45);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.05);
+    box-shadow: 0 0 0 5px rgba(225, 29, 29, 0);
+  }
+}
+
+.animate-gentle-pulse {
+  animation: gentle-pulse 2s ease-in-out infinite;
+}

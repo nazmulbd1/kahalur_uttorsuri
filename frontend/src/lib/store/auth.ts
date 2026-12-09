@@ -1,0 +1,79 @@
+import { create } from "zustand";
+import type { User } from "@/types";
+import * as authApi from "@/lib/api/auth";
+
+interface AuthState {
+  user: User | null;
+  loading: boolean;
+  isAuthenticated: boolean;
+  fetchUser: () => Promise<void>;
+  login: (
+    identifier: string,
+    password: string
+  ) => Promise<{ success: boolean; message: string; code?: string; user?: User | null }>;
+  logout: () => Promise<void>;
+  setUser: (user: User | null) => void;
+}
+
+export const useAuthStore = create<AuthState>((set) => ({
+  user: null,
+  loading: true,
+  isAuthenticated: false,
+
+  fetchUser: async () => {
+    try {
+      const res = await authApi.getMe();
+      if (res.success && res.data && res.data.status === "approved") {
+        set({ user: res.data, isAuthenticated: true, loading: false });
+      } else if (res.success && res.data && res.data.status === "deletion_requested") {
+        set({ user: res.data, isAuthenticated: false, loading: false });
+      } else {
+        set({ user: null, isAuthenticated: false, loading: false });
+      }
+    } catch {
+      set({ user: null, isAuthenticated: false, loading: false });
+    }
+  },
+
+  login: async (identifier, password) => {
+    const res = await authApi.login(identifier, password);
+    if (res.success && res.data) {
+      const loggedUser = res.data.user;
+      const code = res.code || (res.data as any)?.code;
+      if (loggedUser.status === "approved") {
+        set({ user: loggedUser, isAuthenticated: true, loading: false });
+        if (typeof window !== "undefined") {
+          document.cookie =
+            "auth_token=mock; path=/; max-age=86400; SameSite=Lax";
+        }
+      } else if (loggedUser.status === "deletion_requested") {
+        set({ user: loggedUser, isAuthenticated: false, loading: false });
+        if (typeof window !== "undefined") {
+          document.cookie =
+            "auth_token=mock; path=/; max-age=86400; SameSite=Lax";
+        }
+      } else {
+        // আবেদন অনুমোদিত না হলে সদস্য-সুবিধা বা auth cookie পাবে না
+        set({ user: loggedUser, isAuthenticated: false, loading: false });
+        if (typeof window !== "undefined") {
+          document.cookie =
+            "auth_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+        }
+      }
+      return { success: true, message: res.message, code, user: loggedUser };
+    }
+    return { success: false, message: res.message, code: res.code };
+  },
+
+  logout: async () => {
+    await authApi.logout();
+    set({ user: null, isAuthenticated: false });
+    if (typeof window !== "undefined") {
+      document.cookie =
+        "auth_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+    }
+  },
+
+  setUser: (user) =>
+    set({ user, isAuthenticated: !!user && user.status === "approved" }),
+}));

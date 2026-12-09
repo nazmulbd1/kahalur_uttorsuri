@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="star">
+      <polygon points="256,20 300,100 388,108 320,168 340,256 256,212 172,256 192,168 124,108 212,100" />
+    </clipPath>
+  </defs>
+  <!-- red badge background -->
+  <circle cx="256" cy="256" r="236" fill="#E11D1D"/>
+  <circle cx="256" cy="256" r="200" fill="#F7F8FC"/>
+  <!-- raised fist (simplified) -->
+  <g transform="translate(256,260) scale(5.5)" fill="none" stroke="#1F2A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-10,-14 L-10,-6 L-6,-6 L-6,-14" fill="#1F2A8A" fill-opacity="0.1"/>
+    <path d="M-10,-14 L-10,-6 L-6,-6 L-6,-14 Z" fill="#1F2A8A" fill-opacity="0.15"/>
+    <path d="M-4,-16 L-4,-6 L0,-6 L0,-16" fill="#1F2A8A" fill-opacity="0.1"/>
+    <path d="M2,-16 L2,-6 L6,-6 L6,-16" fill="#1F2A8A" fill-opacity="0.1"/>
+    <path d="M-12,-6 L8,-6 L10,12 L-14,12 Z" fill="#1F2A8A" fill-opacity="0.12"/>
+    <path d="M-12,-6 Q-14,0 -12,6"/>
+    <path d="M-10,12 L-10,22 L10,22 L10,12"/>
+    <!-- wrist ribbon -->
+    <path d="M-12,20 L12,20 L16,28 L8,26 L4,32 L0,27 L-4,32 L-8,26 L-16,28 Z" fill="#1F2A8A" fill-opacity="0.2"/>
+  </g>
+  <!-- banner -->
+  <rect x="0" y="360" width="512" height="110" fill="#F7F8FC"/>
+  <text x="256" y="418" text-anchor="middle" font-family="sans-serif" font-size="52" font-weight="bold" fill="#1F2A8A">আমরা কাহালুর</text>
+  <text x="256" y="470" text-anchor="middle" font-family="sans-serif" font-size="48" font-weight="bold" fill="#1F2A8A">উত্তরসূরী</text>
+  <text x="256" y="500" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="bold" fill="#0E9F5A">স্থাপিত: ২০২০ ইং</text>
+</svg>
