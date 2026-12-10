@@ -28,11 +28,12 @@ export function SiteHeader() {
   const unreadPulseKey = useChatStore((s) => s.unreadPulseKey);
   const [scrolled, setScrolled] = React.useState(false);
 
-  const showChatUnread =
+  // গ্রুপ চ্যাটে যুক্ত (approved) সদস্যরাই শুধু চ্যাট নেভ লিংক দেখবে ও প্রবেশ করতে পারবে
+  const canChat =
     isAuthenticated &&
     user?.status === "approved" &&
-    user?.chatAccess === "approved" &&
-    unreadCount > 0;
+    user?.chatAccess === "approved";
+  const showChatUnread = canChat && unreadCount > 0;
   const unreadBadgeLabel =
     unreadCount > 99 ? tUnread("overflowBadge") : formatNumber(unreadCount, locale);
 
@@ -104,30 +105,32 @@ export function SiteHeader() {
                   </Link>
                 </Button>
               )}
-              <Button asChild variant="ghost" size="sm">
-                <Link
-                  href="/chat"
-                  aria-label={
-                    showChatUnread
-                      ? `${t("chat")} (${tUnread("badgeAria", { count: formatNumber(unreadCount, locale) })})`
-                      : undefined
-                  }
-                >
-                  <MessageSquare className="h-4 w-4" />
-                  {t("chat")}
-                  {showChatUnread && (
-                    <motion.span
-                      key={unreadPulseKey}
-                      initial={{ scale: 1.32 }}
-                      animate={{ scale: 1 }}
-                      transition={{ type: "spring", stiffness: 520, damping: 20 }}
-                      className="ml-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#E11D1D] px-1.5 text-[11px] font-bold leading-none text-white shadow-xs animate-pulse"
-                    >
-                      {unreadBadgeLabel}
-                    </motion.span>
-                  )}
-                </Link>
-              </Button>
+              {canChat && (
+                <Button asChild variant="ghost" size="sm">
+                  <Link
+                    href="/chat"
+                    aria-label={
+                      showChatUnread
+                        ? `${t("chat")} (${tUnread("badgeAria", { count: formatNumber(unreadCount, locale) })})`
+                        : undefined
+                    }
+                  >
+                    <MessageSquare className="h-4 w-4" />
+                    {t("chat")}
+                    {showChatUnread && (
+                      <motion.span
+                        key={unreadPulseKey}
+                        initial={{ scale: 1.32 }}
+                        animate={{ scale: 1 }}
+                        transition={{ type: "spring", stiffness: 520, damping: 20 }}
+                        className="ml-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#E11D1D] px-1.5 text-[11px] font-bold leading-none text-white shadow-xs animate-pulse"
+                      >
+                        {unreadBadgeLabel}
+                      </motion.span>
+                    )}
+                  </Link>
+                </Button>
+              )}
               <Button
                 variant="ghost"
                 size="icon"
@@ -149,7 +152,7 @@ export function SiteHeader() {
           )}
 
           {/* Mobile chat shortcut */}
-          {isAuthenticated && user && (
+          {canChat && (
             <Button asChild variant="ghost" size="icon" className="sm:hidden">
               <Link
                 href="/chat"
@@ -238,17 +241,19 @@ export function SiteHeader() {
                       </Link>
                     </Button>
                   )}
-                  <Button asChild variant="outline">
-                    <Link href="/chat" onClick={() => setOpen(false)}>
-                      <MessageSquare className="h-4 w-4" />
-                      {t("groupChat")}
-                      {showChatUnread && (
-                        <span className="ml-auto inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#E11D1D] px-1.5 text-[11px] font-bold leading-none text-white">
-                          {unreadBadgeLabel}
-                        </span>
-                      )}
-                    </Link>
-                  </Button>
+                  {canChat && (
+                    <Button asChild variant="outline">
+                      <Link href="/chat" onClick={() => setOpen(false)}>
+                        <MessageSquare className="h-4 w-4" />
+                        {t("groupChat")}
+                        {showChatUnread && (
+                          <span className="ml-auto inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#E11D1D] px-1.5 text-[11px] font-bold leading-none text-white">
+                            {unreadBadgeLabel}
+                          </span>
+                        )}
+                      </Link>
+                    </Button>
+                  )}
                   <Button
                     variant="destructive"
                     onClick={() => {

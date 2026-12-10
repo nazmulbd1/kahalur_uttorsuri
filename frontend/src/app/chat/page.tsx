@@ -3,6 +3,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Send,
@@ -10,7 +11,6 @@ import {
   X,
   Trash2,
   Users,
-  Clock,
   Loader2,
   SmilePlus,
   Volume2,
@@ -167,7 +167,7 @@ export default function ChatPage() {
 }
 
 function ChatContent() {
-  const t = useTranslations("chat.states");
+  const router = useRouter();
   const { user } = useAuthStore();
   const [access, setAccess] = React.useState<
     "none" | "pending" | "approved" | "removed"
@@ -185,34 +185,20 @@ function ChatContent() {
       .finally(() => setLoading(false));
   }, [user?.chatAccess]);
 
-  if (loading) {
+  // গ্রুপে যুক্ত (approved) না হলে চ্যাট বক্সে প্রবেশ সম্পূর্ণ নিষিদ্ধ — প্রোফাইলে ফেরত
+  // (সকেটও কানেক্ট হয় না, তাই কোনো মেসেজ/আনরিড/প্রেজেন্সও পাওয়া যায় না)
+  React.useEffect(() => {
+    if (loading) return;
+    if (access !== "approved") {
+      router.replace("/profile");
+    }
+  }, [loading, access, router]);
+
+  if (loading || access !== "approved") {
     return (
       <div className="flex h-[80vh] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
-    );
-  }
-
-  if (access === "removed") {
-    return (
-      <StatusView
-        icon={<X className="h-12 w-12" />}
-        color="#E11D1D"
-        title={t("removedTitle")}
-        desc={t("removedDesc")}
-      />
-    );
-  }
-
-  // access === "none" বা "pending" — অ্যাডমিন এখনো গ্রুপে যোগ করেনি, তাই অপেক্ষা
-  if (access !== "approved") {
-    return (
-      <StatusView
-        icon={<Clock className="h-12 w-12" />}
-        color="#F59E0B"
-        title={t("waitingTitle")}
-        desc={t("waitingDesc")}
-      />
     );
   }
 

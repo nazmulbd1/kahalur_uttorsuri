@@ -677,8 +677,6 @@
     "metaTitle": "Members Group Chat",
     "metaDescription": "Real-time group chat for members of Kahalur Uttorsuri.",
     "states": {
-      "waitingTitle": "Waiting for Group Access",
-      "waitingDesc": "An admin will add you to the group chat. Once added, you can start messaging here.",
       "removedTitle": "You Were Removed from Chat",
       "removedDesc": "You have been removed from the group chat. Please contact an admin for details."
     },
