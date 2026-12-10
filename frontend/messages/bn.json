@@ -788,6 +788,7 @@
       "posts": "পোস্ট",
       "categories": "ক্যাটাগরি",
       "chat": "চ্যাট ব্যবস্থাপনা",
+      "messages": "মেসেজ",
       "settings": "সেটিংস"
     },
     "forbidden": {
@@ -804,7 +805,9 @@
       "memberGrowth": "সদস্য বৃদ্ধি",
       "postsLabel": "পোস্ট",
       "membersLabel": "সদস্য",
-      "profileChangeNotice": "শেষ দেখার পর {count}টি প্রোফাইল পরিবর্তন হয়েছে। দেখতে ক্লিক করুন।"
+      "profileChangeNotice": "শেষ দেখার পর {count}টি প্রোফাইল পরিবর্তন হয়েছে। দেখতে ক্লিক করুন।",
+      "unreadMessagesNotice": "আপনার {count}টি অপঠিত মেসেজ আছে। ইনবক্স খুলতে ক্লিক করুন।",
+      "pendingApplicationsNotice": "{count}টি আবেদন পর্যালোচনার অপেক্ষায় আছে। দেখতে ক্লিক করুন।"
     },
     "applications": {
       "searchLabel": "সার্চ",
@@ -839,7 +842,43 @@
       "reasonLabel": "কারণ",
       "reasonPlaceholder": "প্রত্যাখ্যানের কারণ...",
       "approveToast": "আবেদন অনুমোদিত হয়েছে",
-      "rejectToast": "আবেদন প্রত্যাখ্যাত হয়েছে"
+      "rejectToast": "আবেদন প্রত্যাখ্যাত হয়েছে",
+      "newToastTitle": "নতুন আবেদন",
+      "newToastBody": "{name} সদস্যপদ আবেদন করেছেন"
+    },
+    "messages": {
+      "searchLabel": "সার্চ",
+      "searchPlaceholder": "নাম, ইমেইল বা বিষয় দিয়ে খুঁজুন...",
+      "filterLabel": "ফিল্টার",
+      "filterAll": "সব",
+      "filterUnread": "অপঠিত",
+      "filterRead": "পঠিত",
+      "totalLabel": "মেসেজ",
+      "unreadLabel": "অপঠিত",
+      "markAllRead": "সব পঠিত হিসেবে চিহ্নিত করুন",
+      "markRead": "পঠিত হিসেবে চিহ্নিত করুন",
+      "markUnread": "অপঠিত হিসেবে চিহ্নিত করুন",
+      "read": "পঠিত",
+      "unread": "অপঠিত",
+      "empty": "কোনো মেসেজ পাওয়া যায়নি",
+      "detailTitle": "মেসেজের বিস্তারিত",
+      "from": "প্রেরক",
+      "phone": "ফোন",
+      "email": "ইমেইল",
+      "subject": "বিষয়",
+      "messageLabel": "বার্তা",
+      "receivedAt": "পাওয়া গেছে",
+      "reply": "ইমেইলে উত্তর দিন",
+      "delete": "ডিলিট",
+      "deleting": "ডিলিট হচ্ছে...",
+      "deleteConfirmTitle": "মেসেজ ডিলিট",
+      "deleteConfirmDesc": "মেসেজটি স্থায়ীভাবে মুছে যাবে। এটি ফেরানো যাবে না।",
+      "deletedToast": "মেসেজ মুছে ফেলা হয়েছে",
+      "markedReadToast": "পঠিত হিসেবে চিহ্নিত হয়েছে",
+      "markedUnreadToast": "অপঠিত হিসেবে চিহ্নিত হয়েছে",
+      "allReadToast": "সব মেসেজ পঠিত হিসেবে চিহ্নিত হয়েছে",
+      "toastTitle": "নতুন মেসেজ",
+      "toastBody": "{name}: {subject}"
     },
     "members": {
       "searchPlaceholder": "সদস্য সার্চ করুন...",

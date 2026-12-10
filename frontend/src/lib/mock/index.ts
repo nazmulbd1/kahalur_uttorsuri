@@ -10,6 +10,7 @@ import type {
   Stats,
   DashboardData,
   ArchiveItem,
+  ContactMessage,
 } from "@/types";
 
 /** ক্যাটাগরি তালিকা */
@@ -745,11 +746,51 @@ export const mockChatMembers: ChatMember[] = [
   { _id: "cm4", user: mockMembers[3], joinedAt: "2021-03-20T10:00:00Z" },
 ];
 
+/** কন্টাক্ট ফর্ম থেকে আসা মেসেজ (admin ইনবক্স) */
+export const mockContactMessages: ContactMessage[] = [
+  {
+    _id: "msg1",
+    name: "রফিকুল ইসলাম",
+    email: "rafiqul@example.com",
+    phone: "01711000001",
+    subject: "এতিমখানায় সহায়তা",
+    message:
+      "আসসালামু আলাইকুম। আমাদের এলাকার এতিমখানায় কিছু সহায়তা প্রয়োজন। বিস্তারিত জানতে চাই।",
+    isRead: false,
+    createdAt: "2026-12-08T09:15:00Z",
+    updatedAt: "2026-12-08T09:15:00Z",
+  },
+  {
+    _id: "msg2",
+    name: "সাদিয়া আক্তার",
+    email: "sadia@example.com",
+    phone: "01811000002",
+    subject: "স্বেচ্ছাসেবক হিসেবে যুক্ত হতে চাই",
+    message:
+      "আমি সংগঠনের সাথে স্বেচ্ছাসেবক হিসেবে কাজ করতে আগ্রহী। কীভাবে আবেদন করব জানাবেন।",
+    isRead: false,
+    createdAt: "2026-12-07T14:40:00Z",
+    updatedAt: "2026-12-07T14:40:00Z",
+  },
+  {
+    _id: "msg3",
+    name: "কামরুল হাসান",
+    email: "kamrul@example.com",
+    phone: "01911000003",
+    subject: "শীতবস্ত্র বিতরণ",
+    message: "আগামী শীতে শীতবস্ত্র বিতরণ কর্মসূচিতে অংশ নিতে চাই। সময়সূচি জানালে উপকৃত হব।",
+    isRead: true,
+    createdAt: "2026-12-05T11:05:00Z",
+    updatedAt: "2026-12-05T11:05:00Z",
+  },
+];
+
 /** ড্যাশবোর্ড ডেটা */
 export const mockDashboard: DashboardData = {
   stats: mockStats,
   pendingApplications: 2,
   chatMembers: 4,
+  unreadMessages: mockContactMessages.filter((m) => !m.isRead).length,
   monthlyPosts: [
     { month: "জানুয়ারি", count: 4 },
     { month: "ফেব্রুয়ারি", count: 3 },

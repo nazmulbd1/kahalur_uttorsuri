@@ -9,6 +9,7 @@ import {
   Clock,
   MessageSquare,
   Bell,
+  Mail,
 } from "lucide-react";
 import {
   BarChart,
@@ -73,6 +74,36 @@ export default function AdminDashboard() {
           <span>
             {t("profileChangeNotice", {
               count: formatNumber(d?.profileChanges ?? 0, locale),
+            })}
+          </span>
+        </Link>
+      )}
+
+      {/* অপঠিত মেসেজ নোটিফিকেশন */}
+      {!isLoading && (d?.unreadMessages ?? 0) > 0 && (
+        <Link
+          href="/admin/messages"
+          className="flex items-center gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-4 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
+        >
+          <Mail className="h-5 w-5 shrink-0" />
+          <span>
+            {t("unreadMessagesNotice", {
+              count: formatNumber(d?.unreadMessages ?? 0, locale),
+            })}
+          </span>
+        </Link>
+      )}
+
+      {/* পেন্ডিং আবেদনের নোটিফিকেশন */}
+      {!isLoading && (d?.pendingApplications ?? 0) > 0 && (
+        <Link
+          href="/admin/applications"
+          className="flex items-center gap-3 rounded-2xl border border-[#F59E0B]/40 bg-[#F59E0B]/5 p-4 text-sm font-medium text-[#B45309] transition-colors hover:bg-[#F59E0B]/10 dark:text-[#FBBF24]"
+        >
+          <FileText className="h-5 w-5 shrink-0" />
+          <span>
+            {t("pendingApplicationsNotice", {
+              count: formatNumber(d?.pendingApplications ?? 0, locale),
             })}
           </span>
         </Link>

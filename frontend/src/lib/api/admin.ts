@@ -10,6 +10,7 @@ import type {
   Stats,
   AuditLogItem,
   ProfileChangeItem,
+  ContactMessage,
 } from "@/types";
 import {
   mockApplications,
@@ -20,6 +21,7 @@ import {
   mockSettings,
   mockStats,
   mockChatMembers,
+  mockContactMessages,
   getMockCurrentUser,
 } from "@/lib/mock";
 
@@ -359,6 +361,94 @@ export async function getDashboard(): Promise<ApiResponse<DashboardData>> {
     });
   }
   const res = await apiClient.get("/admin/dashboard");
+  return res.data;
+}
+
+/* ============ কন্টাক্ট মেসেজ (admin ইনবক্স) ============ */
+export async function getContactMessages(
+  status?: "all" | "unread" | "read",
+  search?: string,
+  page = 1,
+  limit = 20
+): Promise<ApiResponse<{ items: ContactMessage[]; meta: any }>> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 200));
+    let list = [...mockContactMessages];
+    if (status === "unread") list = list.filter((m) => !m.isRead);
+    else if (status === "read") list = list.filter((m) => m.isRead);
+    if (search) {
+      const s = search.toLowerCase();
+      list = list.filter(
+        (m) =>
+          m.name.toLowerCase().includes(s) ||
+          m.email.toLowerCase().includes(s) ||
+          m.subject.toLowerCase().includes(s)
+      );
+    }
+    return successResponse({
+      items: list,
+      meta: {
+        page,
+        limit,
+        total: list.length,
+        totalPages: 1,
+        unread: mockContactMessages.filter((m) => !m.isRead).length,
+      },
+    });
+  }
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (status && status !== "all") params.set("status", status);
+  if (search) params.set("search", search);
+  const res = await apiClient.get(`/admin/contact-messages?${params.toString()}`);
+  const payload = res.data;
+  if (payload && Array.isArray(payload.data)) {
+    return {
+      ...payload,
+      data: {
+        items: payload.data,
+        meta: payload.meta || {
+          page,
+          limit,
+          total: payload.data.length,
+          totalPages: 1,
+        },
+      },
+    };
+  }
+  return payload;
+}
+
+export async function markContactMessageRead(
+  id: string,
+  isRead = true
+): Promise<ApiResponse<ContactMessage>> {
+  if (USE_MOCK) {
+    const m = mockContactMessages.find((x) => x._id === id);
+    if (m) m.isRead = isRead;
+    return successResponse(m as ContactMessage);
+  }
+  const res = await apiClient.patch(`/admin/contact-messages/${id}/read`, { isRead });
+  return res.data;
+}
+
+export async function markAllContactMessagesRead(): Promise<ApiResponse> {
+  if (USE_MOCK) {
+    mockContactMessages.forEach((m) => {
+      m.isRead = true;
+    });
+    return successResponse(null);
+  }
+  const res = await apiClient.patch("/admin/contact-messages/read-all");
+  return res.data;
+}
+
+export async function deleteContactMessage(id: string): Promise<ApiResponse> {
+  if (USE_MOCK) {
+    const idx = mockContactMessages.findIndex((x) => x._id === id);
+    if (idx !== -1) mockContactMessages.splice(idx, 1);
+    return successResponse(null, "মেসেজ মুছে ফেলা হয়েছে");
+  }
+  const res = await apiClient.delete(`/admin/contact-messages/${id}`);
   return res.data;
 }
 

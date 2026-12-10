@@ -78,6 +78,7 @@ export const getDashboard = catchAsync(async (req: Request, res: Response) => {
     chatMembers,
     deletionRequests,
     profileChanges,
+    unreadMessages,
     settings,
   ] = await Promise.all([
     Post.countDocuments({ status: "published" }),
@@ -101,6 +102,7 @@ export const getDashboard = catchAsync(async (req: Request, res: Response) => {
       actor: { $ne: req.user!._id },
       createdAt: { $gt: (req.user as any).profileChangesViewedAt || new Date(0) },
     }),
+    ContactMessage.countDocuments({ isRead: false }),
     SiteSettings.findOne({ key: "default" }).lean(),
   ]);
 
@@ -171,6 +173,7 @@ export const getDashboard = catchAsync(async (req: Request, res: Response) => {
       chatMembers,
       deletionRequests,
       profileChanges,
+      unreadMessages,
       monthlyPosts,
       monthlyMembers,
     },
@@ -596,17 +599,68 @@ export const getContactMessages = catchAsync(
   async (req: Request, res: Response) => {
     const m = getMessages(req.locale || DEFAULT_LOCALE);
     const { page, limit, skip } = parsePagination(req.query, 20, 100);
-    const [messages, total] = await Promise.all([
-      ContactMessage.find().sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
-      ContactMessage.countDocuments(),
+    const { status, search } = req.query;
+
+    const filter: Record<string, unknown> = {};
+    if (status === "read") filter.isRead = true;
+    else if (status === "unread") filter.isRead = false;
+    if (search && String(search).trim()) {
+      const safe = String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const rx = new RegExp(safe, "i");
+      filter.$or = [{ name: rx }, { email: rx }, { subject: rx }, { message: rx }];
+    }
+
+    // ইনবক্স-স্টাইল: unread আগে, তারপর নতুনগুলো
+    const [messages, total, unread] = await Promise.all([
+      ContactMessage.find(filter)
+        .sort({ isRead: 1, createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      ContactMessage.countDocuments(filter),
+      ContactMessage.countDocuments({ isRead: false }),
     ]);
 
-    return sendSuccess(
-      res,
-      messages,
-      m.common.success,
-      200,
-      buildPaginationMeta(page, limit, total)
-    );
+    const meta = { ...buildPaginationMeta(page, limit, total), unread };
+
+    return sendSuccess(res, messages, m.common.success, 200, meta);
+  }
+);
+
+/** একটি contact message read/unread হিসেবে টগল করে */
+export const markContactMessageRead = catchAsync(
+  async (req: Request, res: Response) => {
+    const m = getMessages(req.locale || DEFAULT_LOCALE);
+    const isRead = req.body?.isRead === false ? false : true;
+    const updated = await ContactMessage.findByIdAndUpdate(
+      req.params.id,
+      { isRead },
+      { new: true }
+    ).lean();
+    if (!updated) {
+      throw new AppError(m.contact.notFound, 404, "MESSAGE_NOT_FOUND");
+    }
+    return sendSuccess(res, updated, m.common.success);
+  }
+);
+
+/** সব contact message read হিসেবে চিহ্নিত করে */
+export const markAllContactMessagesRead = catchAsync(
+  async (_req: Request, res: Response) => {
+    const m = getMessages(_req.locale || DEFAULT_LOCALE);
+    await ContactMessage.updateMany({ isRead: false }, { isRead: true });
+    return sendSuccess(res, null, m.common.success);
+  }
+);
+
+/** একটি contact message মুছে ফেলে */
+export const deleteContactMessage = catchAsync(
+  async (req: Request, res: Response) => {
+    const m = getMessages(req.locale || DEFAULT_LOCALE);
+    const deleted = await ContactMessage.findByIdAndDelete(req.params.id).lean();
+    if (!deleted) {
+      throw new AppError(m.contact.notFound, 404, "MESSAGE_NOT_FOUND");
+    }
+    return sendSuccess(res, null, m.common.success);
   }
 );

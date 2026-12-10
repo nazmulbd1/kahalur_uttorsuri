@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { ContactMessage } from "../models/ContactMessage";
 import { DEFAULT_LOCALE, getMessages } from "../locales";
+import { emitStaffNotification } from "../sockets/notification.socket";
 import { sendSuccess } from "../utils/apiResponse";
 import { catchAsync } from "../utils/catchAsync";
 
@@ -14,6 +15,14 @@ export const submitContactMessage = catchAsync(
       phone: phone || "",
       subject,
       message,
+    });
+
+    // স্টাফদের রিয়েল-টাইম নোটিফিকেশন: নতুন contact message এসেছে
+    emitStaffNotification("contact:created", {
+      id: String(saved._id),
+      name,
+      subject,
+      at: new Date().toISOString(),
     });
 
     return sendSuccess(

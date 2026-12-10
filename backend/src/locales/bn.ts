@@ -183,6 +183,7 @@ export const bnMessages: LocaleMessages = {
   },
   contact: {
     submitted: "আপনার বার্তা সফলভাবে পাঠানো হয়েছে! শীঘ্রই যোগাযোগ করা হবে।",
+    notFound: "বার্তাটি পাওয়া যায়নি",
   },
   validation: {
     nameMin: "পূর্ণ নাম কমপক্ষে ২ অক্ষরের হতে হবে",

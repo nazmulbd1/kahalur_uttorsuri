@@ -19,6 +19,7 @@ import {
 } from "../services/token.service";
 import { deleteImage, uploadImage } from "../services/upload.service";
 import { disconnectRemovedUser } from "../services/chat.service";
+import { emitStaffNotification } from "../sockets/notification.socket";
 import {
   applyProfileFields,
   diffProfile,
@@ -293,6 +294,15 @@ export const verifyEmail = catchAsync(async (req: Request, res: Response) => {
   user.otpExpiresAt = undefined;
   user.otpAttempts = 0;
   await user.save({ validateBeforeSave: false });
+
+  // ইমেইল ভেরিফাই হলে আবেদনটি admin-এর রিভিউতে আসে — স্টাফদের নোটিফাই করি
+  if (user.role !== "admin") {
+    emitStaffNotification("application:created", {
+      userId: String(user._id),
+      name: user.name,
+      at: new Date().toISOString(),
+    });
+  }
 
   return sendSuccess(
     res,

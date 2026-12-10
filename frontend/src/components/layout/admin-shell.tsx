@@ -23,6 +23,7 @@ import {
   UserX,
   UserCog,
   ClipboardList,
+  Mail,
 } from "lucide-react";
 import { useAuthStore } from "@/lib/store/auth";
 import { getDashboard } from "@/lib/api/admin";
@@ -66,6 +67,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const deletionRequestsCount = dashData?.data?.deletionRequests ?? 0;
   const chatRequestsCount = chatReqData?.data?.length ?? 0;
   const profileChangesCount = dashData?.data?.profileChanges ?? 0;
+  const pendingApplicationsCount = dashData?.data?.pendingApplications ?? 0;
+  const unreadMessagesCount = dashData?.data?.unreadMessages ?? 0;
 
   // সদস্যরা প্রোফাইল পরিবর্তন করলে স্টাফরা লাইভ নোটিফিকেশন পায় (/notifications namespace)
   React.useEffect(() => {
@@ -98,10 +101,38 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       }
     );
 
+    // নতুন contact message এলে admin লাইভ নোটিফিকেশন পায়
+    socket.on(
+      "contact:created",
+      (payload: { name?: string; subject?: string }) => {
+        if (!isAdmin) return;
+        toast.info(t("messages.toastTitle"), {
+          description: t("messages.toastBody", {
+            name: payload?.name || "",
+            subject: payload?.subject || "",
+          }),
+        });
+        queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
+        queryClient.invalidateQueries({ queryKey: ["admin-contact-messages"] });
+      }
+    );
+
+    // নতুন আবেদন (ইমেইল ভেরিফাইড) এলে admin লাইভ নোটিফিকেশন পায়
+    socket.on("application:created", (payload: { name?: string }) => {
+      if (!isAdmin) return;
+      toast.info(t("applications.newToastTitle"), {
+        description: t("applications.newToastBody", {
+          name: payload?.name || "",
+        }),
+      });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["applications"] });
+    });
+
     return () => {
       socket.disconnect();
     };
-  }, [isStaff, user?._id, t, queryClient]);
+  }, [isStaff, isAdmin, user?._id, t, queryClient]);
 
   const navItems: {
     href: string;
@@ -111,7 +142,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     badgeCount?: number;
   }[] = [
     { href: "/admin", label: t("nav.dashboard"), icon: LayoutDashboard, adminOnly: true },
-    { href: "/admin/applications", label: t("nav.applications"), icon: FileText, adminOnly: true },
+    {
+      href: "/admin/applications",
+      label: t("nav.applications"),
+      icon: FileText,
+      adminOnly: true,
+      badgeCount: pendingApplicationsCount,
+    },
     { href: "/admin/members", label: t("nav.members"), icon: Users, adminOnly: true },
     { href: "/admin/moderators", label: t("nav.moderators"), icon: Shield, adminOnly: true },
     {
@@ -136,6 +173,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       icon: MessageSquare,
       adminOnly: true,
       badgeCount: chatRequestsCount,
+    },
+    {
+      href: "/admin/messages",
+      label: t("nav.messages"),
+      icon: Mail,
+      adminOnly: true,
+      badgeCount: unreadMessagesCount,
     },
     { href: "/admin/audit-logs", label: t("nav.auditLogs"), icon: ClipboardList, adminOnly: true },
     { href: "/admin/settings", label: t("nav.settings"), icon: Settings, adminOnly: true },

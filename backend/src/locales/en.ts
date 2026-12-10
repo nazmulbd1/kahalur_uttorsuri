@@ -182,6 +182,7 @@ export const enMessages = {
   },
   contact: {
     submitted: "Your message has been sent successfully! We will contact you soon.",
+    notFound: "Message not found",
   },
   validation: {
     nameMin: "Full name must be at least 2 characters",

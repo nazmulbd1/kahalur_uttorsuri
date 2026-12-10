@@ -788,6 +788,7 @@
       "posts": "Posts",
       "categories": "Categories",
       "chat": "Chat Management",
+      "messages": "Messages",
       "settings": "Settings"
     },
     "forbidden": {
@@ -804,7 +805,9 @@
       "memberGrowth": "Member Growth",
       "postsLabel": "Posts",
       "membersLabel": "Members",
-      "profileChangeNotice": "{count} profile changes since your last visit. Click to review."
+      "profileChangeNotice": "{count} profile changes since your last visit. Click to review.",
+      "unreadMessagesNotice": "You have {count} unread messages. Click to open inbox.",
+      "pendingApplicationsNotice": "{count} applications are waiting for review. Click to view."
     },
     "applications": {
       "searchLabel": "Search",
@@ -839,7 +842,43 @@
       "reasonLabel": "Reason",
       "reasonPlaceholder": "Reason for rejection...",
       "approveToast": "Application approved",
-      "rejectToast": "Application rejected"
+      "rejectToast": "Application rejected",
+      "newToastTitle": "New application",
+      "newToastBody": "{name} submitted a membership application"
+    },
+    "messages": {
+      "searchLabel": "Search",
+      "searchPlaceholder": "Search by name, email, or subject...",
+      "filterLabel": "Filter",
+      "filterAll": "All",
+      "filterUnread": "Unread",
+      "filterRead": "Read",
+      "totalLabel": "Messages",
+      "unreadLabel": "Unread",
+      "markAllRead": "Mark all as read",
+      "markRead": "Mark as read",
+      "markUnread": "Mark as unread",
+      "read": "Read",
+      "unread": "Unread",
+      "empty": "No messages found",
+      "detailTitle": "Message details",
+      "from": "From",
+      "phone": "Phone",
+      "email": "Email",
+      "subject": "Subject",
+      "messageLabel": "Message",
+      "receivedAt": "Received",
+      "reply": "Reply via email",
+      "delete": "Delete",
+      "deleting": "Deleting...",
+      "deleteConfirmTitle": "Delete message",
+      "deleteConfirmDesc": "This message will be permanently deleted. This action cannot be undone.",
+      "deletedToast": "Message deleted",
+      "markedReadToast": "Marked as read",
+      "markedUnreadToast": "Marked as unread",
+      "allReadToast": "All messages marked as read",
+      "toastTitle": "New message",
+      "toastBody": "{name}: {subject}"
     },
     "members": {
       "searchPlaceholder": "Search members...",

@@ -69,6 +69,9 @@ router.delete("/categories/:id", catCtrl.deleteCategory);
 
 // Contact messages
 router.get("/contact-messages", adminCtrl.getContactMessages);
+router.patch("/contact-messages/read-all", adminCtrl.markAllContactMessagesRead);
+router.patch("/contact-messages/:id/read", adminCtrl.markContactMessageRead);
+router.delete("/contact-messages/:id", adminCtrl.deleteContactMessage);
 
 // Chat management
 router.get("/chat/requests", chatCtrl.getAdminChatRequests);
