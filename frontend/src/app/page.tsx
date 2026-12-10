@@ -15,6 +15,7 @@ import {
   AlertTriangle,
   ScrollText,
   Trophy,
+  User,
 } from "lucide-react";
 import { FacebookIcon } from "@/components/ui/facebook-icon";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,60 @@ import { getLocalized } from "@/lib/utils/localize";
 import { Badge } from "@/components/ui/badge";
 import type { Locale } from "@/i18n/config";
 import { AccountJoinLink } from "@/components/auth/account-join-link";
+
+/**
+ * হিরো সেকশনের "Developed by <নাম>" পিল। ছবি ও নাম আসে ফুটারের
+ * Developer Profile সেটিংস থেকে; পোর্টফোলিও থাকলে ক্লিকযোগ্য লিংক হয়।
+ */
+function DeveloperCredit({
+  name,
+  avatarUrl,
+  portfolio,
+  label,
+}: {
+  name: string;
+  avatarUrl?: string;
+  portfolio?: string;
+  label: string;
+}) {
+  const className =
+    "inline-flex max-w-full items-center gap-2.5 rounded-full border border-border bg-background py-1.5 pl-1.5 pr-5 shadow-sm";
+  const content = (
+    <>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-primary">
+        {avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={avatarUrl}
+            alt={name}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <User className="h-5 w-5" />
+        )}
+      </span>
+      <span className="truncate text-sm text-foreground">
+        {label}{" "}
+        <span className="font-bold text-primary">{name}</span>
+      </span>
+    </>
+  );
+
+  if (!portfolio) {
+    return <span className={className}>{content}</span>;
+  }
+
+  return (
+    <a
+      href={portfolio}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`${className} transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40`}
+    >
+      {content}
+    </a>
+  );
+}
 
 export default async function HomePage() {
   const locale = (await getLocale()) as Locale;
@@ -114,6 +169,9 @@ export default async function HomePage() {
   const heroTitleText = getLocalized(settings.heroTitle, locale);
   const heroSubtitleText = getLocalized(settings.heroSubtitle, locale);
 
+  const dev = settings.developer;
+  const devName = dev?.name?.trim() || "";
+
   return (
     <div className="flex flex-col gap-20 pb-20 sm:gap-24 sm:pb-24">
       {/* ============ HERO ============ */}
@@ -126,6 +184,17 @@ export default async function HomePage() {
         <div className="container mx-auto max-w-7xl px-4 pt-12 pb-10 sm:px-6 sm:pt-20">
           <div className="grid items-center gap-10 lg:grid-cols-2">
             <div className="text-center lg:text-left">
+              {devName && (
+                <div className="mb-5">
+                  <DeveloperCredit
+                    name={devName}
+                    avatarUrl={dev?.avatarUrl}
+                    portfolio={dev?.portfolio}
+                    label={tCommon("developedBy")}
+                  />
+                </div>
+              )}
+
               <Badge variant="secondary" className="mb-5 px-4 py-1.5 text-sm">
                 {t("heroBadge")}
               </Badge>
@@ -329,7 +398,7 @@ export default async function HomePage() {
               <a
                 href={
                   settings.facebookGroup ||
-                  "https://www.facebook.com/groups/kahaluruttorsuri"
+                  "https://www.facebook.com/groups/2590667441193538"
                 }
                 target="_blank"
                 rel="noopener noreferrer"
