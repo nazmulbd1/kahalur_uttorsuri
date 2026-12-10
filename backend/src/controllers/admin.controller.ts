@@ -165,7 +165,8 @@ export const getDashboard = catchAsync(async (req: Request, res: Response) => {
     {
       stats: {
         totalPosts: settings?.stats?.totalPosts ?? totalPosts,
-        totalMembers: settings?.stats?.totalMembers ?? totalMembers,
+        // সবসময় লাইভ হিসাব — admin/moderator সহ সব approved সদস্য
+        totalMembers,
         totalBeneficiaries: settings?.stats?.totalBeneficiaries ?? 5200,
         years: settings?.stats?.years ?? computedYears,
       },

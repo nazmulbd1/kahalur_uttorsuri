@@ -81,6 +81,8 @@ export default function ApplicationsPage() {
     onSuccess: () => {
       toast.success(t("approveToast"));
       queryClient.invalidateQueries({ queryKey: ["applications"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["site-stats"] });
       setModalOpen(false);
       setSelected(null);
     },
@@ -92,6 +94,7 @@ export default function ApplicationsPage() {
     onSuccess: () => {
       toast.success(t("rejectToast"));
       queryClient.invalidateQueries({ queryKey: ["applications"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       setRejectOpen(false);
       setSelected(null);
     },

@@ -22,6 +22,8 @@ export const getSiteStats = catchAsync(async (req: Request, res: Response) => {
   const m = getMessages(req.locale || DEFAULT_LOCALE);
   const [totalPosts, totalMembers, settings] = await Promise.all([
     Post.countDocuments({ status: "published" }),
+    // সদস্য সংখ্যা সবসময় লাইভ হিসাব হয় — admin/moderator সহ সব approved ইউজার,
+    // placeholder (ডিলিট হওয়া) অ্যাকাউন্ট বাদ দিয়ে। নতুন সদস্য approve হলেই বাড়ে।
     User.countDocuments({ status: "approved", isPlaceholder: { $ne: true } }),
     getOrCreateSettings(),
   ]);
@@ -33,7 +35,7 @@ export const getSiteStats = catchAsync(async (req: Request, res: Response) => {
     res,
     {
       totalPosts: settings.stats?.totalPosts ?? totalPosts,
-      totalMembers: settings.stats?.totalMembers ?? totalMembers,
+      totalMembers,
       totalBeneficiaries: settings.stats?.totalBeneficiaries ?? 5200,
       years: settings.stats?.years ?? years,
     },
@@ -148,11 +150,10 @@ export const updateSiteStats = catchAsync(
   async (req: Request, res: Response) => {
     const m = getMessages(req.locale || DEFAULT_LOCALE);
     const settings = await getOrCreateSettings();
-    const { totalPosts, totalMembers, totalBeneficiaries, years } = req.body;
+    const { totalPosts, totalBeneficiaries, years } = req.body;
 
+    // totalMembers ম্যানুয়ালি সেট করা যায় না — সবসময় approved সদস্য থেকে লাইভ হিসাব হয়।
     if (totalPosts !== undefined) settings.stats.totalPosts = Number(totalPosts);
-    if (totalMembers !== undefined)
-      settings.stats.totalMembers = Number(totalMembers);
     if (totalBeneficiaries !== undefined)
       settings.stats.totalBeneficiaries = Number(totalBeneficiaries);
     if (years !== undefined) settings.stats.years = Number(years);

@@ -1235,6 +1235,7 @@
       "statsTitle": "পরিসংখ্যান (হোম পেজ কাউন্টার)",
       "statPosts": "মোট কাজ",
       "statMembers": "সদস্য সংখ্যা",
+      "statMembersHint": "অনুমোদিত সদস্যদের (অ্যাডমিনসহ) থেকে স্বয়ংক্রিয়ভাবে হিসাব হয়।",
       "statBeneficiaries": "উপকারভোগী",
       "statYears": "বছর ধরে সেবায়",
       "contactTitle": "যোগাযোগ",

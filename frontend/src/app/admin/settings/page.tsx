@@ -335,8 +335,12 @@ export default function SettingsPage() {
               type="number"
               className="mt-1.5"
               value={statsForm.totalMembers}
-              onChange={(e) => updateStat("totalMembers", e.target.value)}
+              readOnly
+              disabled
             />
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("statMembersHint")}
+            </p>
           </div>
           <div>
             <Label htmlFor="stat-beneficiaries">{t("statBeneficiaries")}</Label>

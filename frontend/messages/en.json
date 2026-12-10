@@ -1235,6 +1235,7 @@
       "statsTitle": "Statistics (Homepage Counters)",
       "statPosts": "Total Projects",
       "statMembers": "Members",
+      "statMembersHint": "Auto-counted from approved members (including admins).",
       "statBeneficiaries": "Beneficiaries",
       "statYears": "Years of Service",
       "contactTitle": "Contact",
