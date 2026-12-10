@@ -32,6 +32,9 @@
   --destructive-foreground: #ffffff;
 
   --radius: 1rem;
+
+  /* সাইট হেডারের উচ্চতা — site-header.tsx-এর h-16 (4rem)-এর সাথে মিল রাখতে হবে */
+  --app-header-h: 4rem;
 }
 
 .dark {
@@ -164,6 +167,17 @@ html.locale-switching body {
   background: color-mix(in srgb, var(--card) 70%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+}
+
+/* চ্যাট পেজ: সাইট হেডার বাদ দিয়ে ঠিক দৃশ্যমান ভিউপোর্ট উচ্চতা — dead-space ও অপ্রয়োজনীয়
+   ডকুমেন্ট-স্ক্রল এড়াতে (শুধু ভেতরের মেসেজ এরিয়া স্ক্রল হবে) */
+.chat-shell {
+  height: calc(100dvh - var(--app-header-h));
+}
+@media (min-width: 768px) {
+  .chat-shell {
+    height: calc(100dvh - var(--app-header-h) - 2rem);
+  }
 }
 
 /* কাউন্ট ব্যাজ হালকা পালস */

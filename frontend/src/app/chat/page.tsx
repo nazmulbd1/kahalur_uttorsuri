@@ -657,7 +657,7 @@ function ChatRoom({ userId }: { userId: string }) {
 
   return (
     <div className="md:container md:mx-auto md:max-w-6xl md:px-4 md:py-4">
-      <div className="flex h-[calc(100dvh-4rem)] overflow-hidden bg-card md:h-[82vh] md:rounded-2xl md:border md:border-border md:shadow-sm">
+      <div className="chat-shell flex overflow-hidden bg-card md:rounded-2xl md:border md:border-border md:shadow-sm">
         {/* Members presence sidebar — চ্যাটে যুক্ত সব সদস্য অ্যাক্টিভ তালিকা দেখতে পাবে */}
         <aside
           className="hidden w-72 shrink-0 flex-col border-r border-border bg-background/50 lg:flex"
@@ -667,7 +667,7 @@ function ChatRoom({ userId }: { userId: string }) {
         </aside>
 
         {/* Chat main */}
-        <div className="relative flex min-w-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <div className="min-w-0">
@@ -741,7 +741,7 @@ function ChatRoom({ userId }: { userId: string }) {
             onClick={(e) => {
               if (e.target === e.currentTarget) setActivePickerMsgId(null);
             }}
-            className="flex-1 space-y-4 overflow-y-auto bg-muted/30 p-4"
+            className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-muted/30 p-4"
           >
             {loadingMore && (
               <div className="flex justify-center py-2">

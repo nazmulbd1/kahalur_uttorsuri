@@ -108,11 +108,11 @@ export default async function RootLayout({
     >
       <body
         suppressHydrationWarning
-        className="flex min-h-full flex-col bg-background text-foreground antialiased"
+        className="flex min-h-dvh flex-col bg-background text-foreground antialiased"
       >
         <Providers locale={locale} messages={messages}>
           <AuthInitializer />
-          <div className="flex min-h-screen flex-col">
+          <div className="flex min-h-dvh flex-col">
             <Suspense fallback={null}>
               <ChromeHeader />
             </Suspense>
