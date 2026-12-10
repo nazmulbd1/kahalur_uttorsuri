@@ -148,6 +148,34 @@ export function SiteHeader() {
             </div>
           )}
 
+          {/* Mobile chat shortcut */}
+          {isAuthenticated && user && (
+            <Button asChild variant="ghost" size="icon" className="sm:hidden">
+              <Link
+                href="/chat"
+                className="relative"
+                aria-label={
+                  showChatUnread
+                    ? `${t("chat")} (${tUnread("badgeAria", { count: formatNumber(unreadCount, locale) })})`
+                    : t("chat")
+                }
+              >
+                <MessageSquare className="h-5 w-5" />
+                {showChatUnread && (
+                  <motion.span
+                    key={unreadPulseKey}
+                    initial={{ scale: 1.32 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: "spring", stiffness: 520, damping: 20 }}
+                    className="absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#E11D1D] px-1 text-[10px] font-bold leading-none text-white shadow-xs animate-pulse"
+                  >
+                    {unreadBadgeLabel}
+                  </motion.span>
+                )}
+              </Link>
+            </Button>
+          )}
+
           {/* Mobile menu button */}
           <Button
             variant="ghost"
