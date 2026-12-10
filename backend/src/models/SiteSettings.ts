@@ -28,6 +28,23 @@ export interface ISiteSettings extends Document {
     totalBeneficiaries: number;
     years?: number;
   };
+  developer: {
+    name: string;
+    title: LocalizedText;
+    bio: LocalizedText;
+    phone: string;
+    whatsapp: string;
+    email: string;
+    linkedin: string;
+    github: string;
+    portfolio: string;
+    avatar: {
+      url: string;
+      publicId: string;
+      width?: number;
+      height?: number;
+    };
+  };
 }
 
 const localizedSchema = new Schema<LocalizedText>(
@@ -122,6 +139,29 @@ const siteSettingsSchema = new Schema<ISiteSettings>(
       totalMembers: { type: Number },
       totalBeneficiaries: { type: Number, default: 5200 },
       years: { type: Number },
+    },
+    developer: {
+      name: { type: String, default: "", trim: true },
+      title: {
+        type: localizedSchema,
+        default: () => ({ en: "", bn: "" }),
+      },
+      bio: {
+        type: localizedSchema,
+        default: () => ({ en: "", bn: "" }),
+      },
+      phone: { type: String, default: "" },
+      whatsapp: { type: String, default: "" },
+      email: { type: String, default: "" },
+      linkedin: { type: String, default: "" },
+      github: { type: String, default: "" },
+      portfolio: { type: String, default: "" },
+      avatar: {
+        url: { type: String, default: "" },
+        publicId: { type: String, default: "" },
+        width: { type: Number },
+        height: { type: Number },
+      },
     },
   },
   { timestamps: true }

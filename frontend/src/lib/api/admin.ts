@@ -606,3 +606,20 @@ export async function updateStats(data: Partial<Stats>): Promise<ApiResponse<Sta
   const res = await apiClient.patch("/site/stats", data);
   return res.data;
 }
+
+export async function updateDeveloperAvatar(
+  file: File
+): Promise<ApiResponse<SiteSettings>> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 500));
+    mockSettings.developer = {
+      ...mockSettings.developer,
+      avatarUrl: URL.createObjectURL(file),
+    };
+    return successResponse({ ...mockSettings });
+  }
+  const form = new FormData();
+  form.append("avatar", file);
+  const res = await apiClient.patch("/site/developer/avatar", form);
+  return res.data;
+}

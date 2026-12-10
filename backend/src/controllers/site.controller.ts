@@ -1,12 +1,14 @@
 import type { Request, Response } from "express";
 import { Post } from "../models/Post";
 import { User } from "../models/User";
-import { SiteSettings } from "../models/SiteSettings";
+import { SiteSettings, type ISiteSettings } from "../models/SiteSettings";
 import { DEFAULT_LOCALE, getMessages } from "../locales";
 import { sendSuccess } from "../utils/apiResponse";
 import { catchAsync } from "../utils/catchAsync";
+import { AppError } from "../utils/AppError";
 import { serializeSiteSettings } from "../utils/serializers";
 import { normalizeLocalizedText } from "../utils/localized";
+import { uploadImage, deleteImage } from "../services/upload.service";
 
 async function getOrCreateSettings() {
   let settings = await SiteSettings.findOne({ key: "default" });
@@ -112,6 +114,27 @@ export const updateSiteSettings = catchAsync(
       };
     }
 
+    if (b.developer) {
+      const d = b.developer;
+      if (!settings.developer) {
+        settings.developer = {} as ISiteSettings["developer"];
+      }
+      if (!settings.developer.avatar) {
+        settings.developer.avatar = { url: "", publicId: "" };
+      }
+      if (d.name !== undefined) settings.developer.name = d.name;
+      if (d.title !== undefined)
+        settings.developer.title = normalizeLocalizedText(d.title);
+      if (d.bio !== undefined)
+        settings.developer.bio = normalizeLocalizedText(d.bio);
+      if (d.phone !== undefined) settings.developer.phone = d.phone;
+      if (d.whatsapp !== undefined) settings.developer.whatsapp = d.whatsapp;
+      if (d.email !== undefined) settings.developer.email = d.email;
+      if (d.linkedin !== undefined) settings.developer.linkedin = d.linkedin;
+      if (d.github !== undefined) settings.developer.github = d.github;
+      if (d.portfolio !== undefined) settings.developer.portfolio = d.portfolio;
+    }
+
     await settings.save();
     return sendSuccess(
       res,
@@ -136,6 +159,39 @@ export const updateSiteStats = catchAsync(
 
     await settings.save();
     return sendSuccess(res, settings.stats, m.site.statsUpdated);
+  }
+);
+
+export const updateDeveloperAvatar = catchAsync(
+  async (req: Request, res: Response) => {
+    const m = getMessages(req.locale || DEFAULT_LOCALE);
+    if (!req.file) {
+      throw new AppError(m.common.imageRequired, 400, "IMAGE_REQUIRED");
+    }
+    const settings = await getOrCreateSettings();
+    if (!settings.developer) {
+      settings.developer = {} as ISiteSettings["developer"];
+    }
+    const previous = settings.developer.avatar;
+
+    const asset = await uploadImage(
+      req.file,
+      "developer",
+      req.locale || DEFAULT_LOCALE
+    );
+    settings.developer.avatar = {
+      url: asset.url,
+      publicId: asset.publicId || "",
+      width: asset.width,
+      height: asset.height,
+    };
+    await settings.save();
+
+    if (previous?.publicId || previous?.url) {
+      await deleteImage(previous.publicId, previous.url).catch(() => undefined);
+    }
+
+    return sendSuccess(res, serializeSiteSettings(settings), m.site.settingsSaved);
   }
 );
 

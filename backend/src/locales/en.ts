@@ -22,6 +22,7 @@ export const enMessages = {
       `Failed to upload image "${name}": ${reason}`,
     memberFallback: "Member",
     volunteerFallback: "Volunteer",
+    imageRequired: "An image file is required",
   },
   rateLimit: {
     api: "Too many requests, please try again later",

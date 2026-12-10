@@ -171,6 +171,19 @@ export interface ChatMember {
   joinedAt: string;
 }
 
+export interface DeveloperProfile {
+  name: string;
+  title: LocalizedString;
+  bio: LocalizedString;
+  avatarUrl: string;
+  phone: string;
+  whatsapp: string;
+  email: string;
+  linkedin: string;
+  github: string;
+  portfolio: string;
+}
+
 export interface SiteSettings {
   organizationName: LocalizedString;
   tagline: LocalizedString;
@@ -183,6 +196,7 @@ export interface SiteSettings {
   facebookGroup: string;
   facebookPage: string;
   mapEmbed: string;
+  developer: DeveloperProfile;
 }
 
 export interface Stats {

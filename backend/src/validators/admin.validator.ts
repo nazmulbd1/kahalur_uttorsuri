@@ -65,6 +65,19 @@ export function createUpdateSettingsSchema(_locale: SupportedLocale = "en") {
         youtube: z.string().trim().optional(),
       })
       .optional(),
+    developer: z
+      .object({
+        name: z.string().trim().optional(),
+        title: createOptionalLocalizedFieldSchema(),
+        bio: createOptionalLocalizedFieldSchema(),
+        phone: z.string().trim().optional(),
+        whatsapp: z.string().trim().optional(),
+        email: z.string().trim().optional(),
+        linkedin: z.string().trim().optional(),
+        github: z.string().trim().optional(),
+        portfolio: z.string().trim().optional(),
+      })
+      .optional(),
     stats: z
       .object({
         totalPosts: z.coerce.number().int().min(0).optional(),

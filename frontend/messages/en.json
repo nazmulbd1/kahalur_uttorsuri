@@ -89,7 +89,16 @@
       "email": "info@kahaluruttorsuri.org",
       "copyright": "© {year} Kahalur Uttorsuri. All rights reserved.",
       "madeForLeft": "Made for the people of Kahalu with",
-      "madeForRight": ""
+      "madeForRight": "",
+      "developerCard": {
+        "heading": "Developer",
+        "call": "Call",
+        "whatsapp": "WhatsApp",
+        "email": "Email",
+        "linkedin": "LinkedIn",
+        "github": "GitHub",
+        "portfolio": "Portfolio"
+      }
     },
     "about": {
       "metaTitle": "About Us",
@@ -1198,7 +1207,22 @@
       "facebookGroup": "Facebook Group",
       "facebookPage": "Facebook Page",
       "savedToast": "Settings and statistics saved",
-      "saveErrorToast": "Failed to save settings"
+      "saveErrorToast": "Failed to save settings",
+      "developerTitle": "Developer Profile (Footer Card)",
+      "developerName": "Name",
+      "developerTitleEn": "Designation / Title (English)",
+      "developerTitleBn": "Designation / Title (Bengali)",
+      "developerBioEn": "Short Description (English)",
+      "developerBioBn": "Short Description (Bengali)",
+      "developerPhone": "Call Number",
+      "developerWhatsapp": "WhatsApp Number",
+      "developerEmail": "Email",
+      "developerLinkedin": "LinkedIn URL",
+      "developerGithub": "GitHub URL",
+      "developerPortfolio": "Portfolio URL",
+      "developerAvatarUpload": "Upload Photo",
+      "developerAvatarHint": "Square image, up to 5 MB",
+      "avatarSavedToast": "Profile photo updated"
     },
     "editor": {
       "bold": "Bold",

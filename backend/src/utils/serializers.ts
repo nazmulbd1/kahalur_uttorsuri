@@ -289,6 +289,9 @@ export function serializeSiteSettings(s: ISiteSettings | Record<string, any>) {
   const mission = normalizeLocalizedText(s.mission);
   const vision = normalizeLocalizedText(s.vision);
   const address = normalizeLocalizedText(s.contact?.address);
+  const dev = s.developer || {};
+  const devTitle = normalizeLocalizedText(dev.title);
+  const devBio = normalizeLocalizedText(dev.bio);
 
   return {
     organizationName: orgName,
@@ -317,5 +320,17 @@ export function serializeSiteSettings(s: ISiteSettings | Record<string, any>) {
     youtube: s.social?.youtube || "",
     social: s.social,
     stats: s.stats,
+    developer: {
+      name: dev.name || "",
+      title: devTitle,
+      bio: devBio,
+      avatarUrl: dev.avatar?.url || "",
+      phone: dev.phone || "",
+      whatsapp: dev.whatsapp || "",
+      email: dev.email || "",
+      linkedin: dev.linkedin || "",
+      github: dev.github || "",
+      portfolio: dev.portfolio || "",
+    },
   };
 }

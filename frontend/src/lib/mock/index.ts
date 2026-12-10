@@ -304,6 +304,21 @@ export const mockSettings: SiteSettings = {
   facebookGroup: "https://www.facebook.com/groups/kahaluruttorsuri",
   facebookPage: "https://www.facebook.com/kahaluruttorsuri",
   mapEmbed: "https://www.google.com/maps?q=Kahalu+Bogra+Bangladesh&output=embed",
+  developer: {
+    name: "Nazmul Islam",
+    title: { en: "Full-Stack Developer", bn: "ফুল-স্ট্যাক ডেভেলপার" },
+    bio: {
+      en: "I built this website with Next.js, Node.js and MongoDB. Need a website? Get in touch.",
+      bn: "আমি এই ওয়েবসাইটটি Next.js, Node.js ও MongoDB দিয়ে তৈরি করেছি। ওয়েবসাইট লাগবে? যোগাযোগ করুন।",
+    },
+    avatarUrl: "",
+    phone: "01711-223344",
+    whatsapp: "8801711223344",
+    email: "info@kahaluruttorsuri.org",
+    linkedin: "https://www.linkedin.com/",
+    github: "https://github.com/",
+    portfolio: "",
+  },
 };
 
 /** পরিসংখ্যান */

@@ -89,7 +89,16 @@
       "email": "info@kahaluruttorsuri.org",
       "copyright": "© {year} আমরা কাহালুর উত্তরসূরী। সর্বস্বত্ব সংরক্ষিত।",
       "madeForLeft": "কাহালুর মানুষের জন্য",
-      "madeForRight": "দিয়ে তৈরি"
+      "madeForRight": "দিয়ে তৈরি",
+      "developerCard": {
+        "heading": "ডেভেলপার",
+        "call": "কল",
+        "whatsapp": "হোয়াটসঅ্যাপ",
+        "email": "ইমেইল",
+        "linkedin": "লিংকডইন",
+        "github": "গিটহাব",
+        "portfolio": "পোর্টফোলিও"
+      }
     },
     "about": {
       "metaTitle": "আমাদের সম্পর্কে",
@@ -1198,7 +1207,22 @@
       "facebookGroup": "ফেসবুক গ্রুপ",
       "facebookPage": "ফেসবুক পেজ",
       "savedToast": "সেটিংস ও পরিসংখ্যান সংরক্ষিত হয়েছে",
-      "saveErrorToast": "সংরক্ষণ ব্যর্থ হয়েছে"
+      "saveErrorToast": "সংরক্ষণ ব্যর্থ হয়েছে",
+      "developerTitle": "ডেভেলপার প্রোফাইল (ফুটার কার্ড)",
+      "developerName": "নাম",
+      "developerTitleEn": "পদবি / টাইটেল (English)",
+      "developerTitleBn": "পদবি / টাইটেল (বাংলা)",
+      "developerBioEn": "সংক্ষিপ্ত বিবরণ (English)",
+      "developerBioBn": "সংক্ষিপ্ত বিবরণ (বাংলা)",
+      "developerPhone": "কল নম্বর",
+      "developerWhatsapp": "হোয়াটসঅ্যাপ নম্বর",
+      "developerEmail": "ইমেইল",
+      "developerLinkedin": "LinkedIn লিংক",
+      "developerGithub": "GitHub লিংক",
+      "developerPortfolio": "পোর্টফোলিও লিংক",
+      "developerAvatarUpload": "ছবি আপলোড করুন",
+      "developerAvatarHint": "স্কয়ার ছবি, সর্বোচ্চ ৫ মেগাবাইট",
+      "avatarSavedToast": "প্রোফাইল ছবি আপডেট হয়েছে"
     },
     "editor": {
       "bold": "বোল্ড",

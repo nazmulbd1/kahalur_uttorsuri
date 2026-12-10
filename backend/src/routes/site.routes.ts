@@ -3,6 +3,7 @@ import * as siteCtrl from "../controllers/site.controller";
 import { protect, requireApproved } from "../middlewares/auth.middleware";
 import { restrictTo } from "../middlewares/role.middleware";
 import { validateBody } from "../middlewares/validate.middleware";
+import { uploadImageMiddleware } from "../middlewares/upload.middleware";
 import { createUpdateSettingsSchema } from "../validators/admin.validator";
 
 const router = Router();
@@ -17,6 +18,15 @@ router.patch(
   restrictTo("admin"),
   validateBody(createUpdateSettingsSchema),
   siteCtrl.updateSiteSettings
+);
+
+router.patch(
+  "/developer/avatar",
+  protect,
+  requireApproved,
+  restrictTo("admin"),
+  uploadImageMiddleware.single("avatar"),
+  siteCtrl.updateDeveloperAvatar
 );
 
 router.patch(

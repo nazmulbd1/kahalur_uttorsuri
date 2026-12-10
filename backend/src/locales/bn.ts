@@ -24,6 +24,7 @@ export const bnMessages: LocaleMessages = {
       `"${name}" ছবিটি আপলোড করা যায়নি: ${reason}`,
     memberFallback: "সদস্য",
     volunteerFallback: "স্বেচ্ছাসেবক",
+    imageRequired: "একটি ছবি ফাইল প্রয়োজন",
   },
   rateLimit: {
     api: "অতিরিক্ত অনুরোধ পাঠানো হয়েছে, কিছুক্ষণ পর আবার চেষ্টা করুন",
