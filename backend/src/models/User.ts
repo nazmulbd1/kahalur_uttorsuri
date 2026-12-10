@@ -24,6 +24,10 @@ export interface IUser extends Document {
   fatherName?: string;
   dateOfBirth?: string;
   bloodGroup?: string;
+  gender?: string;
+  religion?: string;
+  maritalStatus?: string;
+  orgPosition?: string;
   occupation?: string;
   education?: string;
   presentAddress?: string;
@@ -49,6 +53,7 @@ export interface IUser extends Document {
   otpAttempts: number;
   otpLastSentAt?: Date;
   refreshTokenHash?: string;
+  prevRefreshTokenHash?: string;
   lastSeen?: Date;
   lastActiveAt?: Date;
   createdAt: Date;
@@ -85,6 +90,10 @@ const userSchema = new Schema<IUser>(
     fatherName: { type: String, trim: true, default: "" },
     dateOfBirth: { type: String, default: "" },
     bloodGroup: { type: String, default: "" },
+    gender: { type: String, default: "" },
+    religion: { type: String, default: "" },
+    maritalStatus: { type: String, default: "" },
+    orgPosition: { type: String, trim: true, default: "" },
     occupation: { type: String, trim: true, default: "" },
     education: { type: String, trim: true, default: "" },
     presentAddress: { type: String, trim: true, default: "" },
@@ -125,6 +134,7 @@ const userSchema = new Schema<IUser>(
     otpAttempts: { type: Number, default: 0 },
     otpLastSentAt: { type: Date },
     refreshTokenHash: { type: String, select: false },
+    prevRefreshTokenHash: { type: String, select: false },
     lastSeen: { type: Date },
     lastActiveAt: { type: Date },
   },

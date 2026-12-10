@@ -30,8 +30,15 @@ export const useAuthStore = create<AuthState>((set) => ({
       } else {
         set({ user: null, isAuthenticated: false, loading: false });
       }
-    } catch {
-      set({ user: null, isAuthenticated: false, loading: false });
+    } catch (error) {
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (status === 401 || status === 403) {
+        // প্রকৃত auth ব্যর্থতা (সেশন শেষ/বাতিল) → শুধু তখনই লগআউট
+        set({ user: null, isAuthenticated: false, loading: false });
+      } else {
+        // নেটওয়ার্ক/সার্ভার ত্রুটি → বিদ্যমান সেশন ধরে রাখি, লগআউট নয়
+        set({ loading: false });
+      }
     }
   },
 

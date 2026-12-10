@@ -41,6 +41,10 @@ export const register = catchAsync(async (req: Request, res: Response) => {
     email,
     dateOfBirth,
     bloodGroup,
+    gender,
+    religion,
+    maritalStatus,
+    orgPosition,
     profession,
     occupation,
     presentAddress,
@@ -83,6 +87,10 @@ export const register = catchAsync(async (req: Request, res: Response) => {
     email: email.toLowerCase(),
     dateOfBirth,
     bloodGroup,
+    gender: gender || "",
+    religion: religion || "",
+    maritalStatus: maritalStatus || "",
+    orgPosition: orgPosition || "",
     occupation: occupation || profession || "",
     presentAddress,
     permanentAddress,
@@ -289,6 +297,7 @@ export const login = catchAsync(async (req: Request, res: Response) => {
     const refreshToken = signRefreshToken(payload);
 
     user.refreshTokenHash = hashToken(refreshToken);
+    user.prevRefreshTokenHash = undefined;
     user.lastSeen = new Date();
     await user.save({ validateBeforeSave: false });
 
@@ -318,6 +327,7 @@ export const login = catchAsync(async (req: Request, res: Response) => {
   const refreshToken = signRefreshToken(payload);
 
   user.refreshTokenHash = hashToken(refreshToken);
+  user.prevRefreshTokenHash = undefined;
   user.lastSeen = new Date();
   await user.save({ validateBeforeSave: false });
 
@@ -333,7 +343,7 @@ export const logout = catchAsync(async (req: Request, res: Response) => {
     try {
       const decoded = verifyRefreshToken(token);
       await User.findByIdAndUpdate(decoded.userId, {
-        $unset: { refreshTokenHash: 1 },
+        $unset: { refreshTokenHash: 1, prevRefreshTokenHash: 1 },
       });
     } catch {
       // ignore invalid refresh token on logout
@@ -358,17 +368,24 @@ export const refresh = catchAsync(async (req: Request, res: Response) => {
     throw new AppError(m.auth.refreshExpired, 401, "REFRESH_TOKEN_EXPIRED");
   }
 
-  const user = await User.findById(decoded.userId).select("+refreshTokenHash");
+  const user = await User.findById(decoded.userId).select(
+    "+refreshTokenHash +prevRefreshTokenHash"
+  );
   if (!user || !user.refreshTokenHash) {
     clearAuthCookies(res);
     throw new AppError(m.auth.sessionInvalid, 401, "INVALID_SESSION");
   }
 
-  if (hashToken(token) !== user.refreshTokenHash) {
-    user.refreshTokenHash = undefined;
-    await user.save({ validateBeforeSave: false });
-    clearAuthCookies(res);
-    throw new AppError(m.auth.sessionRevoked, 401, "SESSION_REVOKED");
+  const presentedHash = hashToken(token);
+  const matchesCurrent = presentedHash === user.refreshTokenHash;
+  const matchesPrevious =
+    Boolean(user.prevRefreshTokenHash) &&
+    presentedHash === user.prevRefreshTokenHash;
+
+  // একাধিক ট্যাব/রিকোয়েস্ট একসাথে refresh করলে race হতে পারে — তাই
+  // সাম্প্রতিক পূর্বের টোকেনটিকেও গ্রহণ করি এবং কখনো পুরো সেশন মুছি না।
+  if (!matchesCurrent && !matchesPrevious) {
+    throw new AppError(m.auth.refreshExpired, 401, "REFRESH_TOKEN_EXPIRED");
   }
 
   if (user.status !== "approved" && user.status !== "deletion_requested") {
@@ -380,6 +397,8 @@ export const refresh = catchAsync(async (req: Request, res: Response) => {
   const newAccessToken = signAccessToken(payload);
   const newRefreshToken = signRefreshToken(payload);
 
+  // rotation: বর্তমান hash → grace slot, নতুন hash → current
+  user.prevRefreshTokenHash = user.refreshTokenHash;
   user.refreshTokenHash = hashToken(newRefreshToken);
   user.lastSeen = new Date();
   await user.save({ validateBeforeSave: false });
@@ -456,6 +475,10 @@ export const updateProfile = catchAsync(async (req: Request, res: Response) => {
     fatherName,
     dateOfBirth,
     bloodGroup,
+    gender,
+    religion,
+    maritalStatus,
+    orgPosition,
     profession,
     occupation,
     education,
@@ -490,6 +513,10 @@ export const updateProfile = catchAsync(async (req: Request, res: Response) => {
   if (fatherName !== undefined) user.fatherName = fatherName;
   if (dateOfBirth !== undefined) user.dateOfBirth = dateOfBirth;
   if (bloodGroup !== undefined) user.bloodGroup = bloodGroup;
+  if (gender !== undefined) user.gender = gender;
+  if (religion !== undefined) user.religion = religion;
+  if (maritalStatus !== undefined) user.maritalStatus = maritalStatus;
+  if (orgPosition !== undefined) user.orgPosition = orgPosition;
   if (occupation !== undefined || profession !== undefined) {
     user.occupation = occupation ?? profession;
   }
