@@ -1,8 +1,17 @@
 import mongoose, { Schema, type Document, type Model } from "mongoose";
 import type { ImageAsset } from "./User";
 
+export type MessageType = "user" | "system";
+export type SystemAction = "member_added" | "member_removed";
+
 export interface IMessage extends Document {
   sender: mongoose.Types.ObjectId;
+  /** "user" = সাধারণ মেসেজ, "system" = অ্যাডমিন কর্তৃক সদস্য যোগ/সরানোর নোটিফিকেশন */
+  messageType: MessageType;
+  /** system মেসেজের ধরন (যোগ/সরানো) */
+  systemAction?: SystemAction | null;
+  /** system মেসেজে যাকে যোগ/সরানো হয়েছে */
+  systemTarget?: mongoose.Types.ObjectId | null;
   text?: string;
   images: ImageAsset[];
   replyTo?: mongoose.Types.ObjectId | null;
@@ -27,6 +36,21 @@ const imageSchema = new Schema<ImageAsset>(
 const messageSchema = new Schema<IMessage>(
   {
     sender: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    messageType: {
+      type: String,
+      enum: ["user", "system"],
+      default: "user",
+    },
+    systemAction: {
+      type: String,
+      enum: ["member_added", "member_removed", null],
+      default: null,
+    },
+    systemTarget: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
     text: { type: String, trim: true, maxlength: 2000, default: "" },
     images: { type: [imageSchema], default: [] },
     replyTo: { type: Schema.Types.ObjectId, ref: "Message", default: null },

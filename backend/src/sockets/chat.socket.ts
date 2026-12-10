@@ -133,6 +133,7 @@ export function initChatSocket(httpServer: HttpServer): Server {
           }
           const docs = await Message.find(filter)
             .populate("sender", "name avatar role status")
+            .populate("systemTarget", "name avatar")
             .populate({
               path: "replyTo",
               select: "text images sender isUnsent",

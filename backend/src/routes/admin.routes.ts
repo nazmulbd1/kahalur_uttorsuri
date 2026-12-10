@@ -74,9 +74,6 @@ router.patch("/contact-messages/:id/read", adminCtrl.markContactMessageRead);
 router.delete("/contact-messages/:id", adminCtrl.deleteContactMessage);
 
 // Chat management
-router.get("/chat/requests", chatCtrl.getAdminChatRequests);
-router.patch("/chat/requests/:id/approve", chatCtrl.approveChatRequest);
-router.patch("/chat/requests/:id/reject", chatCtrl.rejectChatRequest);
 router.get("/chat/members", chatCtrl.getAdminChatMembers);
 router.patch("/chat/members/:id/remove", chatCtrl.removeChatMember);
 router.patch("/chat/members/:id/add", chatCtrl.addChatMember);

@@ -4,8 +4,6 @@ import * as React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import {
-  Check,
-  X,
   UserMinus,
   UserPlus,
   MessageSquare,
@@ -13,9 +11,6 @@ import {
   Search,
 } from "lucide-react";
 import {
-  getChatRequests,
-  approveChatRequest,
-  rejectChatRequest,
   getChatMembers,
   getChatPresence,
   removeChatMember,
@@ -53,17 +48,22 @@ import {
 } from "@/components/ui/dialog";
 import { formatNumber, formatTime, formatLastActive, timeAgo } from "@/lib/utils/format";
 import { toast } from "sonner";
-import type { ChatMember, ChatMessage, ChatRequest, User } from "@/types";
+import type { ChatMember, ChatMessage, User } from "@/types";
 import type { Locale } from "@/i18n/config";
+
+type MemberFilter = "all" | "approved" | "notAdded" | "removed";
 
 export default function AdminChatPage() {
   const locale = useLocale() as Locale;
   const t = useTranslations("admin.chat");
+  const tChat = useTranslations("chat");
   const tCommon = useTranslations("common");
   const queryClient = useQueryClient();
 
   const [msgSearch, setMsgSearch] = React.useState("");
   const [selectedSender, setSelectedSender] = React.useState("");
+  const [memSearch, setMemSearch] = React.useState("");
+  const [memFilter, setMemFilter] = React.useState<MemberFilter>("all");
   const [confirmDeleteMsg, setConfirmDeleteMsg] = React.useState<ChatMessage | null>(
     null
   );
@@ -81,11 +81,6 @@ export default function AdminChatPage() {
       createdAt: "",
     };
   };
-
-  const { data: reqData, isLoading: reqLoading } = useQuery({
-    queryKey: ["chat-requests"],
-    queryFn: getChatRequests,
-  });
 
   const { data: membersData, isLoading: memLoading } = useQuery({
     queryKey: ["chat-members-admin"],
@@ -127,26 +122,6 @@ export default function AdminChatPage() {
       }),
   });
 
-  const approveMut = useMutation({
-    mutationFn: (id: string) => approveChatRequest(id),
-    onSuccess: () => {
-      toast.success(t("approveToast"));
-      queryClient.invalidateQueries({ queryKey: ["chat-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-chat-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["chat-members-admin"] });
-      queryClient.invalidateQueries({ queryKey: ["chat-presence-admin"] });
-    },
-  });
-
-  const rejectMut = useMutation({
-    mutationFn: (id: string) => rejectChatRequest(id),
-    onSuccess: () => {
-      toast.success(t("rejectToast"));
-      queryClient.invalidateQueries({ queryKey: ["chat-requests"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-chat-requests"] });
-    },
-  });
-
   const removeMut = useMutation({
     mutationFn: (id: string) => removeChatMember(id),
     onSuccess: () => {
@@ -186,21 +161,40 @@ export default function AdminChatPage() {
     },
   });
 
-  const requests: ChatRequest[] = reqData?.data ?? [];
   const members: ChatMember[] = membersData?.data ?? [];
   const messages = msgData?.data ?? [];
 
+  const inGroupCount = members.filter(
+    (cm) => unwrapUser(cm.user).chatAccess === "approved"
+  ).length;
+
+  const filteredMembers = members.filter((cm) => {
+    const u = unwrapUser(cm.user);
+    const access = u.chatAccess || "none";
+    const matchesFilter =
+      memFilter === "all"
+        ? true
+        : memFilter === "approved"
+          ? access === "approved"
+          : memFilter === "removed"
+            ? access === "removed"
+            : access !== "approved" && access !== "removed";
+    if (!matchesFilter) return false;
+    const q = memSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      u.name.toLowerCase().includes(q) ||
+      (u.phone || "").toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="space-y-6">
-      <Tabs defaultValue="requests">
+      <Tabs defaultValue="members">
         <TabsList>
-          <TabsTrigger value="requests">
-            <span>{t("tabRequests")}</span>
-            <CountBadge count={requests.length} />
-          </TabsTrigger>
           <TabsTrigger value="members">
             <span>{t("tabMembers")}</span>
-            <CountBadge count={members.length} />
+            <CountBadge count={inGroupCount} />
           </TabsTrigger>
           <TabsTrigger value="messages">
             <span>{t("tabMessages")}</span>
@@ -208,107 +202,51 @@ export default function AdminChatPage() {
           </TabsTrigger>
         </TabsList>
 
-        {/* Requests */}
-        <TabsContent value="requests">
-          <div className="overflow-hidden rounded-2xl border border-border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("colMember")}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t("colPhone")}</TableHead>
-                  <TableHead className="hidden sm:table-cell">{t("colTime")}</TableHead>
-                  <TableHead className="text-right">{t("colAction")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {reqLoading ? (
-                  Array.from({ length: 4 }).map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell><Skeleton className="h-8 w-40" /></TableCell>
-                      <TableCell className="hidden md:table-cell"><Skeleton className="h-5 w-28" /></TableCell>
-                      <TableCell className="hidden sm:table-cell"><Skeleton className="h-5 w-20" /></TableCell>
-                      <TableCell><Skeleton className="ml-auto h-8 w-28" /></TableCell>
-                    </TableRow>
-                  ))
-                ) : requests.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={4} className="py-12 text-center text-muted-foreground">
-                      {t("emptyRequests")}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  requests.map((req) => {
-                    const u = unwrapUser(req.user);
-                    return (
-                      <TableRow key={req._id}>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <Avatar
-                              src={u.avatar}
-                              alt={u.name}
-                              fallback={u.name.charAt(0)}
-                              className="h-9 w-9"
-                            />
-                            <div>
-                              <span className="font-medium">{u.name}</span>
-                              <p className="text-xs text-muted-foreground md:hidden">{u.phone}</p>
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="hidden md:table-cell">{u.phone}</TableCell>
-                        <TableCell className="hidden text-xs text-muted-foreground sm:table-cell">
-                          {timeAgo(req.createdAt, locale)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
-                            <Button
-                              variant="success"
-                              size="icon"
-                              onClick={() => approveMut.mutate(req._id)}
-                              title={t("approveAria")}
-                              aria-label={t("approveAria")}
-                            >
-                              <Check className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="destructive"
-                              size="icon"
-                              onClick={() => rejectMut.mutate(req._id)}
-                              title={t("rejectAria")}
-                              aria-label={t("rejectAria")}
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </TabsContent>
-
         {/* Members */}
-        <TabsContent value="members">
+        <TabsContent value="members" className="space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="relative flex-1 sm:max-w-sm">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder={t("searchMembersPlaceholder")}
+                value={memSearch}
+                onChange={(e) => setMemSearch(e.target.value)}
+                className="pl-9"
+                aria-label={t("searchMembersAria")}
+              />
+            </div>
+            <div className="w-full sm:w-52">
+              <Select
+                value={memFilter}
+                onChange={(e) => setMemFilter(e.target.value as MemberFilter)}
+                aria-label={t("filterStatusAria")}
+              >
+                <option value="all">{t("filterAll")}</option>
+                <option value="approved">{t("statusActive")}</option>
+                <option value="notAdded">{t("statusNotAdded")}</option>
+                <option value="removed">{t("statusRemoved")}</option>
+              </Select>
+            </div>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {memLoading ? (
               Array.from({ length: 6 }).map((_, i) => (
                 <Skeleton key={i} className="h-28 w-full rounded-2xl" />
               ))
-            ) : members.length === 0 ? (
+            ) : filteredMembers.length === 0 ? (
               <Card className="col-span-full">
                 <CardContent className="py-12 text-center text-muted-foreground">
                   {t("emptyMembers")}
                 </CardContent>
               </Card>
             ) : (
-              members.map((cm) => {
+              filteredMembers.map((cm) => {
                 const u = unwrapUser(cm.user);
-                const isRemoved = u.chatAccess === "removed";
+                const access = u.chatAccess || "none";
+                const isApproved = access === "approved";
+                const isRemoved = access === "removed";
                 const pres = presenceMap.get(u._id);
-                const isOnline = !isRemoved && Boolean(pres?.online);
+                const isOnline = isApproved && Boolean(pres?.online);
                 const lastActive = pres?.lastActiveAt ?? u.lastActiveAt;
 
                 return (
@@ -321,7 +259,7 @@ export default function AdminChatPage() {
                           fallback={u.name.charAt(0)}
                           className="h-11 w-11"
                         />
-                        {!isRemoved && (
+                        {isApproved && (
                           <span
                             title={isOnline ? t("online") : t("offline")}
                             className={cn(
@@ -338,12 +276,18 @@ export default function AdminChatPage() {
                         <p className="text-xs text-muted-foreground">{u.phone}</p>
                         <div className="mt-1 flex flex-wrap items-center gap-2">
                           <Badge
-                            variant={isRemoved ? "accent" : "success"}
+                            variant={
+                              isApproved ? "success" : isRemoved ? "accent" : "muted"
+                            }
                             className="text-[10px]"
                           >
-                            {isRemoved ? t("statusRemoved") : t("statusActive")}
+                            {isApproved
+                              ? t("statusActive")
+                              : isRemoved
+                                ? t("statusRemoved")
+                                : t("statusNotAdded")}
                           </Badge>
-                          {!isRemoved && (
+                          {isApproved && (
                             <span
                               className={cn(
                                 "text-[11px] font-medium",
@@ -359,7 +303,7 @@ export default function AdminChatPage() {
                           )}
                         </div>
                       </div>
-                      {!isRemoved ? (
+                      {isApproved ? (
                         <Button
                           variant="ghost"
                           size="icon"
@@ -376,8 +320,8 @@ export default function AdminChatPage() {
                           size="icon"
                           className="text-success hover:text-success"
                           onClick={() => addMut.mutate(cm._id)}
-                          title={t("addMemberAria")}
-                          aria-label={t("addMemberAria")}
+                          title={isRemoved ? t("addMemberAria") : t("addToGroupAria")}
+                          aria-label={isRemoved ? t("addMemberAria") : t("addToGroupAria")}
                         >
                           <UserPlus className="h-5 w-5" />
                         </Button>
@@ -450,11 +394,23 @@ export default function AdminChatPage() {
                 ) : (
                   messages.map((msg) => {
                     const sender = unwrapUser(msg.sender);
+                    const targetName =
+                      msg.systemTarget && typeof msg.systemTarget === "object"
+                        ? msg.systemTarget.name || tCommon("member")
+                        : tCommon("member");
+                    const systemText =
+                      msg.systemAction === "member_removed"
+                        ? tChat("system.removed", { actor: sender.name, target: targetName })
+                        : tChat("system.added", { actor: sender.name, target: targetName });
                     return (
                       <TableRow key={msg._id}>
                         <TableCell className="font-medium">{sender.name}</TableCell>
                         <TableCell>
-                          {msg.isUnsent ? (
+                          {msg.isSystem ? (
+                            <span className="italic text-muted-foreground">
+                              {systemText}
+                            </span>
+                          ) : msg.isUnsent ? (
                             <Badge variant="muted" className="font-normal italic">
                               {t("userUnsentBadge")}
                             </Badge>

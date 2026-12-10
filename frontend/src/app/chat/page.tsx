@@ -12,7 +12,6 @@ import {
   Users,
   Clock,
   Loader2,
-  MessageSquare,
   SmilePlus,
   Volume2,
   VolumeX,
@@ -54,7 +53,6 @@ import { SeenRow, SeenDetailModal } from "@/components/chat/seen-indicator";
 import { PresencePanel } from "@/components/chat/presence-sidebar";
 import {
   getChatStatus,
-  requestChatAccess,
   getChatMessages,
   uploadChatImage,
   unsendChatMessage,
@@ -195,34 +193,6 @@ function ChatContent() {
     );
   }
 
-  if (access === "none") {
-    return (
-      <StatusView
-        icon={<MessageSquare className="h-12 w-12" />}
-        color="#1F2A8A"
-        title={t("noneTitle")}
-        desc={t("noneDesc")}
-        actionLabel={t("noneAction")}
-        onAction={async () => {
-          await requestChatAccess();
-          setAccess("pending");
-          toast.success(t("requestSentToast"));
-        }}
-      />
-    );
-  }
-
-  if (access === "pending") {
-    return (
-      <StatusView
-        icon={<Clock className="h-12 w-12" />}
-        color="#F59E0B"
-        title={t("pendingTitle")}
-        desc={t("pendingDesc")}
-      />
-    );
-  }
-
   if (access === "removed") {
     return (
       <StatusView
@@ -230,6 +200,18 @@ function ChatContent() {
         color="#E11D1D"
         title={t("removedTitle")}
         desc={t("removedDesc")}
+      />
+    );
+  }
+
+  // access === "none" বা "pending" — অ্যাডমিন এখনো গ্রুপে যোগ করেনি, তাই অপেক্ষা
+  if (access !== "approved") {
+    return (
+      <StatusView
+        icon={<Clock className="h-12 w-12" />}
+        color="#F59E0B"
+        title={t("waitingTitle")}
+        desc={t("waitingDesc")}
       />
     );
   }
@@ -848,6 +830,24 @@ function ChatRoom({ userId }: { userId: string }) {
                   ? t("reply.messageUnavailable")
                   : replyPreview?.text ||
                     (replyPreview?.hasImages ? t("reply.photo") : "");
+
+                // অ্যাডমিন কর্তৃক সদস্য যোগ/সরানোর সিস্টেম নোটিফিকেশন (Messenger-স্টাইল)
+                if (msg.isSystem) {
+                  const actorName = sender.name || tCommon("member");
+                  const targetName =
+                    msg.systemTarget && typeof msg.systemTarget === "object"
+                      ? msg.systemTarget.name || tCommon("member")
+                      : tCommon("member");
+                  return (
+                    <div key={msg._id} className="flex justify-center py-0.5">
+                      <p className="rounded-full bg-muted px-3 py-1 text-center text-[11px] font-medium text-muted-foreground">
+                        {msg.systemAction === "member_removed"
+                          ? t("system.removed", { actor: actorName, target: targetName })
+                          : t("system.added", { actor: actorName, target: targetName })}
+                      </p>
+                    </div>
+                  );
+                }
 
                 return (
                   <React.Fragment key={msg._id}>

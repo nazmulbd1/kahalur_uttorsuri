@@ -18,7 +18,6 @@ const router = Router();
 
 router.use(protect, requireApproved);
 
-router.post("/request", chatCtrl.requestChatAccess);
 router.get("/status", chatCtrl.getChatStatus);
 
 router.get("/unread-count", requireChatAccess, chatCtrl.getUnreadCount);
@@ -51,7 +50,7 @@ router.delete(
   chatCtrl.removeReaction
 );
 
-router.get("/members", requireChatAccess, chatCtrl.getAdminChatMembers);
+router.get("/members", requireChatAccess, chatCtrl.getChatRoomMembers);
 router.post(
   "/upload",
   requireChatAccess,

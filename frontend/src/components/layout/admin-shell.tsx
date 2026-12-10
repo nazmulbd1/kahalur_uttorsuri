@@ -27,7 +27,6 @@ import {
 } from "lucide-react";
 import { useAuthStore } from "@/lib/store/auth";
 import { getDashboard } from "@/lib/api/admin";
-import { getChatRequests } from "@/lib/api/chat";
 import { getSocketToken } from "@/lib/api/auth";
 import { USE_MOCK } from "@/lib/api/axios";
 import { toast } from "sonner";
@@ -57,15 +56,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     staleTime: 30_000,
   });
 
-  const { data: chatReqData } = useQuery({
-    queryKey: ["admin-chat-requests"],
-    queryFn: getChatRequests,
-    enabled: isAdmin,
-    staleTime: 30_000,
-  });
-
   const deletionRequestsCount = dashData?.data?.deletionRequests ?? 0;
-  const chatRequestsCount = chatReqData?.data?.length ?? 0;
   const profileChangesCount = dashData?.data?.profileChanges ?? 0;
   const pendingApplicationsCount = dashData?.data?.pendingApplications ?? 0;
   const unreadMessagesCount = dashData?.data?.unreadMessages ?? 0;
@@ -172,7 +163,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       label: t("nav.chat"),
       icon: MessageSquare,
       adminOnly: true,
-      badgeCount: chatRequestsCount,
     },
     {
       href: "/admin/messages",

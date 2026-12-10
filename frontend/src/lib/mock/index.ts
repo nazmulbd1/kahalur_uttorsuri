@@ -4,7 +4,6 @@ import type {
   User,
   Application,
   ChatMessage,
-  ChatRequest,
   ChatMember,
   SiteSettings,
   Stats,
@@ -725,16 +724,6 @@ export const mockChatMessages: ChatMessage[] = [
     totalReactions: 2,
     myReaction: null,
     createdAt: "2026-02-20T09:15:00Z",
-  },
-];
-
-/** চ্যাট অনুরোধ */
-export const mockChatRequests: ChatRequest[] = [
-  {
-    _id: "cr1",
-    user: mockMembers[6],
-    status: "pending",
-    createdAt: "2026-02-19T10:00:00Z",
   },
 ];
 

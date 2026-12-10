@@ -11,6 +11,7 @@ import { deleteImage, uploadMultipleImages } from "../services/upload.service";
 import {
   broadcastUnreadUpdates,
   buildMessageReactionSummary,
+  createChatSystemMessage,
   disconnectRemovedUser,
   emitThrottledSeen,
   enrichAndSerializeMessages,
@@ -30,28 +31,6 @@ import {
   serializeMessage,
   serializeUser,
 } from "../utils/serializers";
-
-export const requestChatAccess = catchAsync(
-  async (req: Request, res: Response) => {
-    const m = getMessages(req.locale || DEFAULT_LOCALE);
-    const user = req.user!;
-    if (user.chatAccess === "approved") {
-      return sendSuccess(res, { access: "approved" }, m.chat.alreadyApproved);
-    }
-    if (user.chatAccess === "pending") {
-      return sendSuccess(res, { access: "pending" }, m.chat.alreadyPending);
-    }
-    if (user.chatAccess === "removed") {
-      throw new AppError(m.chat.removedForbidden, 403, "CHAT_REMOVED");
-    }
-
-    user.chatAccess = "pending";
-    user.chatRequestedAt = new Date();
-    await user.save();
-
-    return sendSuccess(res, { access: "pending" }, m.chat.requestSent);
-  }
-);
 
 export const getChatStatus = catchAsync(async (req: Request, res: Response) => {
   const m = getMessages(req.locale || DEFAULT_LOCALE);
@@ -89,6 +68,7 @@ export const getChatMessages = catchAsync(
 
     const docs = await Message.find(filter)
       .populate("sender", "name avatar role status")
+      .populate("systemTarget", "name avatar")
       .populate({
         path: "replyTo",
         select: "text images sender isUnsent",
@@ -581,82 +561,39 @@ export const editChatMessage = catchAsync(
   }
 );
 
-export const getAdminChatRequests = catchAsync(
+/** চ্যাট রুমের সদস্য তালিকা — শুধু গ্রুপে যুক্ত (approved) সদস্য */
+export const getChatRoomMembers = catchAsync(
   async (req: Request, res: Response) => {
     const m = getMessages(req.locale || DEFAULT_LOCALE);
     const users = await User.find({
       status: "approved",
-      chatAccess: "pending",
+      chatAccess: "approved",
     })
-      .sort({ chatRequestedAt: -1, createdAt: -1 })
+      .sort({ name: 1 })
       .lean();
 
     const formatted = users.map((u) => ({
       _id: String(u._id),
       user: serializeUser(u),
-      status: "pending",
-      createdAt: u.chatRequestedAt || u.createdAt,
+      joinedAt: u.chatApprovedAt || u.createdAt,
     }));
 
     return sendSuccess(res, formatted, m.common.success);
   }
 );
 
-export const approveChatRequest = catchAsync(
-  async (req: Request, res: Response) => {
-    const m = getMessages(req.locale || DEFAULT_LOCALE);
-    const user = await User.findById(req.params.id);
-    if (!user) {
-      throw new AppError(m.admin.memberNotFound, 404, "MEMBER_NOT_FOUND");
-    }
-    if (user.status !== "approved") {
-      throw new AppError(m.chat.onlyApprovedCanJoin, 400, "ACCOUNT_NOT_APPROVED");
-    }
-
-    user.chatAccess = "approved";
-    user.chatApprovedAt = new Date();
-    await user.save();
-
-    void sendChatStatusEmail(
-      user.email,
-      user.name,
-      "approved",
-      user.preferredLang === "bn" ? "bn" : "en"
-    );
-
-    return sendSuccess(res, serializeUser(user), m.chat.requestApproved);
-  }
-);
-
-export const rejectChatRequest = catchAsync(
-  async (req: Request, res: Response) => {
-    const m = getMessages(req.locale || DEFAULT_LOCALE);
-    const user = await User.findById(req.params.id);
-    if (!user) {
-      throw new AppError(m.admin.memberNotFound, 404, "MEMBER_NOT_FOUND");
-    }
-
-    user.chatAccess = "none";
-    await user.save();
-
-    return sendSuccess(res, serializeUser(user), m.chat.requestRejected);
-  }
-);
-
 export const getAdminChatMembers = catchAsync(
   async (req: Request, res: Response) => {
     const m = getMessages(req.locale || DEFAULT_LOCALE);
-    const users = await User.find({
-      status: "approved",
-      chatAccess: { $in: ["approved", "removed"] },
-    })
-      .sort({ updatedAt: -1 })
+    // অ্যাডমিন গ্রুপে যাকে খুশি যোগ করতে পারবে — তাই সব approved সদস্যই দেখাবে
+    const users = await User.find({ status: "approved" })
+      .sort({ chatAccess: 1, createdAt: 1 })
       .lean();
 
     const formatted = users.map((u) => ({
       _id: String(u._id),
       user: serializeUser(u),
-      joinedAt: u.updatedAt || u.createdAt,
+      joinedAt: u.chatApprovedAt || u.createdAt,
     }));
 
     return sendSuccess(res, formatted, m.common.success);
@@ -678,6 +615,12 @@ export const removeChatMember = catchAsync(
     await user.save();
 
     disconnectRemovedUser(String(user._id));
+    // গ্রুপে সিস্টেম নোটিফিকেশন: "{admin} removed {member} from the group"
+    await createChatSystemMessage(
+      "member_removed",
+      String(req.user!._id),
+      String(user._id)
+    );
     void sendChatStatusEmail(
       user.email,
       user.name,
@@ -703,6 +646,12 @@ export const addChatMember = catchAsync(async (req: Request, res: Response) => {
   user.chatApprovedAt = new Date();
   await user.save();
 
+  // গ্রুপে সিস্টেম নোটিফিকেশন: "{admin} added {member} to the group"
+  await createChatSystemMessage(
+    "member_added",
+    String(req.user!._id),
+    String(user._id)
+  );
   void sendChatStatusEmail(
     user.email,
     user.name,
@@ -739,6 +688,7 @@ export const getAdminChatMessages = catchAsync(
     const [messages, total] = await Promise.all([
       Message.find(filter)
         .populate("sender", "name avatar role")
+        .populate("systemTarget", "name avatar")
         .populate({
           path: "replyTo",
           select: "text images sender isUnsent",

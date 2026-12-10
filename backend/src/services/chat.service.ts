@@ -109,6 +109,33 @@ export function disconnectRemovedUser(userId: string) {
   });
 }
 
+/**
+ * অ্যাডমিন সদস্য যোগ/সরালে একটি সিস্টেম মেসেজ তৈরি করে চ্যাট রুমে broadcast করে।
+ * Messenger-এর মতো "{actor} added {target} to the group" স্টাইল দেখানোর জন্য।
+ */
+export async function createChatSystemMessage(
+  action: "member_added" | "member_removed",
+  actorId: string,
+  targetId: string
+) {
+  const msg = await Message.create({
+    sender: actorId,
+    messageType: "system",
+    systemAction: action,
+    systemTarget: targetId,
+    text: "",
+  });
+
+  await msg.populate([
+    { path: "sender", select: "name avatar role" },
+    { path: "systemTarget", select: "name avatar" },
+  ]);
+
+  const serialized = serializeMessage(msg);
+  getIO()?.to(CHAT_ROOM).emit("chat:message", serialized);
+  return serialized;
+}
+
 export function emitThrottledSeen(payload: SeenBroadcastPayload) {
   const existing = pendingSeenMap.get(payload.userId);
   if (existing) {

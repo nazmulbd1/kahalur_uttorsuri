@@ -2,7 +2,6 @@ import apiClient, { USE_MOCK, successResponse } from "./axios";
 import type {
   ApiResponse,
   ChatMessage,
-  ChatRequest,
   ChatMember,
   ChatUnreadSummary,
   ChatPresenceItem,
@@ -12,10 +11,35 @@ import type {
 } from "@/types";
 import {
   mockChatMessages,
-  mockChatRequests,
   mockChatMembers,
+  mockMembers,
   getMockCurrentUser,
 } from "@/lib/mock";
+
+/** মক মেম্বার তালিকা তৈরি (ইউজার অবজেক্ট থেকে) */
+function toChatMembers(users: typeof mockMembers): ChatMember[] {
+  return users.map((u) => ({
+    _id: u._id,
+    user: u,
+    joinedAt: u.createdAt,
+  }));
+}
+
+/** মক মোডে সদস্য যোগ/সরানোর সিস্টেম নোটিফিকেশন মেসেজ যোগ */
+function pushMockSystemMessage(
+  action: "member_added" | "member_removed",
+  target: (typeof mockMembers)[number]
+) {
+  mockChatMessages.push({
+    _id: `sys_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    sender: getMockCurrentUser(),
+    isSystem: true,
+    systemAction: action,
+    systemTarget: { _id: target._id, name: target.name, avatar: target.avatar },
+    text: "",
+    createdAt: new Date().toISOString(),
+  });
+}
 
 // Mock সেশনের জন্য রিড ওয়াটারমার্ক ও রিঅ্যাকশন স্টেট
 let mockLastReadId: string | null = "m6";
@@ -43,26 +67,6 @@ export async function getChatStatus(): Promise<
     return successResponse({ access: user.chatAccess || "none" });
   }
   const res = await apiClient.get("/chat/status");
-  return res.data;
-}
-
-/** চ্যাটে যুক্ত হওয়ার অনুরোধ */
-export async function requestChatAccess(): Promise<ApiResponse> {
-  if (USE_MOCK) {
-    await new Promise((r) => setTimeout(r, 400));
-    const user = getMockCurrentUser();
-    user.chatAccess = "pending";
-    if (!mockChatRequests.some((r) => typeof r.user === "object" && r.user._id === user._id)) {
-      mockChatRequests.unshift({
-        _id: `cr_${Date.now()}`,
-        user,
-        status: "pending",
-        createdAt: new Date().toISOString(),
-      });
-    }
-    return successResponse(null, "অনুরোধ পাঠানো হয়েছে");
-  }
-  const res = await apiClient.post("/chat/request");
   return res.data;
 }
 
@@ -432,62 +436,28 @@ export async function adminDeleteChatMessage(id: string): Promise<ApiResponse> {
   return res.data;
 }
 
-/** অ্যাডমিন: চ্যাট অনুরোধ তালিকা */
-export async function getChatRequests(): Promise<ApiResponse<ChatRequest[]>> {
-  if (USE_MOCK) return successResponse([...mockChatRequests]);
-  const res = await apiClient.get("/admin/chat/requests");
-  return res.data;
-}
-
-/** অ্যাডমিন: চ্যাট অনুরোধ অনুমোদন */
-export async function approveChatRequest(id: string): Promise<ApiResponse> {
-  if (USE_MOCK) {
-    const idx = mockChatRequests.findIndex((r) => r._id === id);
-    if (idx !== -1) {
-      const req = mockChatRequests[idx];
-      if (typeof req.user === "object") {
-        req.user.chatAccess = "approved";
-        if (!mockChatMembers.some((cm) => cm.user._id === (req.user as any)._id)) {
-          mockChatMembers.push({
-            _id: `cm_${Date.now()}`,
-            user: req.user,
-            joinedAt: new Date().toISOString(),
-          });
-        }
-      }
-      mockChatRequests.splice(idx, 1);
-    }
-    return successResponse(null, "অনুমোদিত");
-  }
-  const res = await apiClient.patch(`/admin/chat/requests/${id}/approve`);
-  return res.data;
-}
-
-/** অ্যাডমিন: চ্যাট অনুরোধ প্রত্যাখ্যান */
-export async function rejectChatRequest(id: string): Promise<ApiResponse> {
-  if (USE_MOCK) {
-    const idx = mockChatRequests.findIndex((r) => r._id === id);
-    if (idx !== -1) {
-      const req = mockChatRequests[idx];
-      if (typeof req.user === "object") req.user.chatAccess = "none";
-      mockChatRequests.splice(idx, 1);
-    }
-    return successResponse(null, "প্রত্যাখ্যাত");
-  }
-  const res = await apiClient.patch(`/admin/chat/requests/${id}/reject`);
-  return res.data;
-}
-
 /** চ্যাট রুমের অনুমোদিত মেম্বার তালিকা (সকল approved chat সদস্যের জন্য) */
 export async function getRoomChatMembers(): Promise<ApiResponse<ChatMember[]>> {
-  if (USE_MOCK) return successResponse([...mockChatMembers]);
+  if (USE_MOCK) {
+    return successResponse(
+      toChatMembers(
+        mockMembers.filter(
+          (u) => u.status === "approved" && u.chatAccess === "approved"
+        )
+      )
+    );
+  }
   const res = await apiClient.get("/chat/members");
   return res.data;
 }
 
-/** অ্যাডমিন: চ্যাট মেম্বার তালিকা */
+/** অ্যাডমিন: চ্যাট মেম্বার তালিকা (সব approved সদস্য — অ্যাডমিন গ্রুপে যোগ করতে পারবে) */
 export async function getChatMembers(): Promise<ApiResponse<ChatMember[]>> {
-  if (USE_MOCK) return successResponse([...mockChatMembers]);
+  if (USE_MOCK) {
+    return successResponse(
+      toChatMembers(mockMembers.filter((u) => u.status === "approved"))
+    );
+  }
   const res = await apiClient.get("/admin/chat/members");
   return res.data;
 }
@@ -495,9 +465,10 @@ export async function getChatMembers(): Promise<ApiResponse<ChatMember[]>> {
 /** অ্যাডমিন: চ্যাট মেম্বার রিমুভ */
 export async function removeChatMember(id: string): Promise<ApiResponse> {
   if (USE_MOCK) {
-    const member = mockChatMembers.find((m) => m._id === id || m.user._id === id);
+    const member = mockMembers.find((m) => m._id === id);
     if (member) {
-      member.user.chatAccess = "removed";
+      member.chatAccess = "removed";
+      pushMockSystemMessage("member_removed", member);
     }
     return successResponse(null, "সদস্য সরানো হয়েছে");
   }
@@ -505,14 +476,15 @@ export async function removeChatMember(id: string): Promise<ApiResponse> {
   return res.data;
 }
 
-/** অ্যাডমিন: চ্যাট মেম্বার আবার যোগ */
+/** অ্যাডমিন: চ্যাট মেম্বার গ্রুপে যোগ */
 export async function addChatMember(id: string): Promise<ApiResponse> {
   if (USE_MOCK) {
-    const member = mockChatMembers.find((m) => m._id === id || m.user._id === id);
+    const member = mockMembers.find((m) => m._id === id);
     if (member) {
-      member.user.chatAccess = "approved";
+      member.chatAccess = "approved";
+      pushMockSystemMessage("member_added", member);
     }
-    return successResponse(null, "সদস্য যোগ করা হয়েছে");
+    return successResponse(null, "সদস্য গ্রুপে যোগ করা হয়েছে");
   }
   const res = await apiClient.patch(`/admin/chat/members/${id}/add`);
   return res.data;

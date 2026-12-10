@@ -103,6 +103,10 @@ export interface ChatReplyPreview {
 export interface ChatMessage {
   _id: string;
   sender: User | string;
+  /** true হলে এটি অ্যাডমিন কর্তৃক সদস্য যোগ/সরানোর সিস্টেম নোটিফিকেশন */
+  isSystem?: boolean;
+  systemAction?: "member_added" | "member_removed";
+  systemTarget?: { _id: string; name: string; avatar?: string } | null;
   text?: string;
   images?: string[];
   isUnsent?: boolean;
@@ -167,13 +171,6 @@ export interface Application {
   status: UserStatus;
   emailVerified?: boolean;
   rejectReason?: string;
-  createdAt: string;
-}
-
-export interface ChatRequest {
-  _id: string;
-  user: User | string;
-  status: "pending" | "approved" | "rejected";
   createdAt: string;
 }
 

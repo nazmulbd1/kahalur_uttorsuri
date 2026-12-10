@@ -274,6 +274,44 @@ export function serializeMessage(
         }
       : String(m.sender || "");
 
+  // অ্যাডমিন কর্তৃক সদস্য যোগ/সরানোর সিস্টেম নোটিফিকেশন (Messenger-স্টাইল)
+  if (m.messageType === "system") {
+    const targetSource = m.systemTarget;
+    const systemTarget =
+      targetSource && typeof targetSource === "object" && targetSource.name
+        ? {
+            _id: String(targetSource._id),
+            name: targetSource.name as string,
+            avatar:
+              typeof targetSource.avatar === "string"
+                ? targetSource.avatar
+                : targetSource.avatar?.url || "",
+          }
+        : targetSource
+        ? { _id: String(targetSource), name: "", avatar: "" }
+        : null;
+
+    return {
+      _id: String(m._id),
+      sender: senderObj,
+      isSystem: true,
+      systemAction: m.systemAction || null,
+      systemTarget,
+      text: "",
+      images: [],
+      replyTo: null,
+      editedAt: null,
+      isEdited: false,
+      isUnsent: false,
+      seenCount: 0,
+      seenBy: [],
+      reactionSummary: {},
+      totalReactions: 0,
+      myReaction: null,
+      createdAt: m.createdAt,
+    };
+  }
+
   if (isUnsent) {
     return {
       _id: String(m._id),
