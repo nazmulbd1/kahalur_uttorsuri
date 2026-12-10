@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { AccountJoinLink } from "@/components/auth/account-join-link";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("common.about");
@@ -138,11 +139,9 @@ export default async function AboutPage() {
                 {t("heroDesc")}
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <Button asChild size="lg" variant="accent">
-                  <Link href="/join">
-                    {t("joinBtn")} <ArrowRight className="h-5 w-5" />
-                  </Link>
-                </Button>
+                <AccountJoinLink className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-accent px-6 text-base font-semibold text-accent-foreground shadow-sm transition-colors hover:bg-accent/90">
+                  {t("joinBtn")} <ArrowRight className="h-5 w-5" />
+                </AccountJoinLink>
                 <Button asChild size="lg" variant="outline">
                   <Link href="/contact">{t("contactBtn")}</Link>
                 </Button>

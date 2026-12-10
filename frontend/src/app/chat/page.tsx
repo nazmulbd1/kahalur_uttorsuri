@@ -332,7 +332,9 @@ function ChatRoom({ userId }: { userId: string }) {
 
     const lastMessage = messages[messages.length - 1];
     if (!lastMessage?._id) return;
-    if (lastMarkedReadIdRef.current === lastMessage._id && unreadCount === 0) return;
+    if (lastMarkedReadIdRef.current === lastMessage._id && useChatStore.getState().unreadCount === 0) {
+      return;
+    }
 
     if (readDebounceRef.current) clearTimeout(readDebounceRef.current);
     readDebounceRef.current = setTimeout(async () => {
@@ -345,12 +347,11 @@ function ChatRoom({ userId }: { userId: string }) {
       } catch {
         // ignore transient errors
       }
-    }, 500);
+    }, 300);
   }, [
     removedFromChat,
     messages,
     isNearBottom,
-    unreadCount,
     setUnreadCount,
     setFirstUnreadMessageId,
   ]);
@@ -555,15 +556,13 @@ function ChatRoom({ userId }: { userId: string }) {
   return (
     <div className="md:container md:mx-auto md:max-w-6xl md:px-4 md:py-4">
       <div className="flex h-[calc(100dvh-4rem)] overflow-hidden bg-card md:h-[82vh] md:rounded-2xl md:border md:border-border md:shadow-sm">
-        {/* Members presence sidebar — শুধু admin ও moderator দেখতে পাবে */}
-        {isStaff && (
-          <aside
-            className="hidden w-72 shrink-0 flex-col border-r border-border bg-background/50 lg:flex"
-            aria-label={t("presence.membersAria")}
-          >
-            <PresencePanel presence={presence} />
-          </aside>
-        )}
+        {/* Members presence sidebar — চ্যাটে যুক্ত সব সদস্য অ্যাক্টিভ তালিকা দেখতে পাবে */}
+        <aside
+          className="hidden w-72 shrink-0 flex-col border-r border-border bg-background/50 lg:flex"
+          aria-label={t("presence.membersAria")}
+        >
+          <PresencePanel presence={presence} />
+        </aside>
 
         {/* Chat main */}
         <div className="relative flex min-w-0 flex-1 flex-col">
@@ -573,13 +572,11 @@ function ChatRoom({ userId }: { userId: string }) {
               <h2 className="truncate font-bold text-foreground">
                 {t("room.groupChatTitle")}
               </h2>
-              {isStaff && (
-                <p className="text-xs text-muted-foreground">
-                  {t("room.onlineCount", {
-                    count: formatNumber(onlineStaffCount, locale),
-                  })}
-                </p>
-              )}
+              <p className="text-xs text-muted-foreground">
+                {t("room.onlineCount", {
+                  count: formatNumber(onlineStaffCount, locale),
+                })}
+              </p>
             </div>
             <div className="flex items-center gap-1">
               <Button
@@ -604,17 +601,15 @@ function ChatRoom({ userId }: { userId: string }) {
                   <Volume2 className="h-5 w-5 text-primary" />
                 )}
               </Button>
-              {isStaff && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-10 w-10 lg:hidden"
-                  onClick={() => setShowMembers(true)}
-                  aria-label={t("presence.membersAria")}
-                >
-                  <Users className="h-5 w-5" />
-                </Button>
-              )}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-10 w-10 lg:hidden"
+                onClick={() => setShowMembers(true)}
+                aria-label={t("presence.membersAria")}
+              >
+                <Users className="h-5 w-5" />
+              </Button>
             </div>
           </div>
 
@@ -673,7 +668,7 @@ function ChatRoom({ userId }: { userId: string }) {
                 const displayFirstName =
                   msg.unsentFirstName || getFirstName(sender.name, tCommon("member"));
                 const isSenderOnline =
-                  isStaff && !isDeletedSender && Boolean(onlinePresenceSet.get(sender._id));
+                  !isDeletedSender && Boolean(onlinePresenceSet.get(sender._id));
                 const showUnreadDivider = firstUnreadMessageId === msg._id;
                 const isPickerOpen = activePickerMsgId === msg._id;
 
@@ -1040,31 +1035,29 @@ function ChatRoom({ userId }: { userId: string }) {
         </div>
       </div>
 
-      {/* Members presence drawer (mobile) — শুধু admin ও moderator দেখতে পাবে */}
-      {isStaff && (
-        <Sheet open={showMembers} onOpenChange={setShowMembers} side="right">
-          <SheetContent className="flex flex-col p-0">
-            <div className="flex items-center justify-between border-b border-border px-4 py-3">
-              <SheetHeader className="p-0">
-                <SheetTitle className="flex items-center gap-2 text-base">
-                  <Users className="h-5 w-5 text-primary" />
-                  {t("presence.membersDrawerTitle", {
-                    count: formatNumber(presence.length, locale),
-                  })}
-                </SheetTitle>
-              </SheetHeader>
-              <SheetClose asChild>
-                <Button variant="ghost" size="icon" aria-label={tCommon("close")}>
-                  <X className="h-5 w-5" />
-                </Button>
-              </SheetClose>
-            </div>
-            <div className="min-h-0 flex-1">
-              <PresencePanel presence={presence} hideHeader />
-            </div>
-          </SheetContent>
-        </Sheet>
-      )}
+      {/* Members presence drawer (mobile) */}
+      <Sheet open={showMembers} onOpenChange={setShowMembers} side="right">
+        <SheetContent className="flex flex-col p-0">
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <SheetHeader className="p-0">
+              <SheetTitle className="flex items-center gap-2 text-base">
+                <Users className="h-5 w-5 text-primary" />
+                {t("presence.membersDrawerTitle", {
+                  count: formatNumber(presence.length, locale),
+                })}
+              </SheetTitle>
+            </SheetHeader>
+            <SheetClose asChild>
+              <Button variant="ghost" size="icon" aria-label={tCommon("close")}>
+                <X className="h-5 w-5" />
+              </Button>
+            </SheetClose>
+          </div>
+          <div className="min-h-0 flex-1">
+            <PresencePanel presence={presence} hideHeader />
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Seen Detail Modal */}
       <SeenDetailModal

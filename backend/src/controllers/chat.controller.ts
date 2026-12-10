@@ -128,32 +128,37 @@ export const markChatRead = catchAsync(async (req: Request, res: Response) => {
     (msg.createdAt.getTime() === existing.lastReadAt.getTime() &&
       String(msg._id) > String(existing.lastReadMessage || ""));
 
-  if (isNewer) {
-    await ChatReadState.findOneAndUpdate(
-      { user: req.user!._id },
-      {
-        $set: {
-          lastReadMessage: msg._id,
-          lastReadAt: msg.createdAt,
+    const prevLastReadAt = existing?.lastReadAt
+      ? existing.lastReadAt.toISOString()
+      : null;
+
+    if (isNewer) {
+      await ChatReadState.findOneAndUpdate(
+        { user: req.user!._id },
+        {
+          $set: {
+            lastReadMessage: msg._id,
+            lastReadAt: msg.createdAt,
+          },
         },
-      },
-      { upsert: true, new: true }
-    );
-  }
+        { upsert: true, new: true }
+      );
+    }
 
-  const unread = await getUnreadSummaryForUser(req.user!);
-  getIO()
-    ?.to(getUserRoom(userId))
-    .emit("chat:unread-update", { count: unread.count });
+    const unread = await getUnreadSummaryForUser(req.user!);
+    getIO()
+      ?.to(getUserRoom(userId))
+      .emit("chat:unread-update", { count: unread.count });
 
-  if (isNewer) {
-    emitThrottledSeen({
-      userId,
-      name: req.user!.name,
-      avatar: req.user!.avatar?.url || "",
-      lastMessageId: String(msg._id),
-    });
-  }
+    if (isNewer) {
+      emitThrottledSeen({
+        userId,
+        name: req.user!.name,
+        avatar: req.user!.avatar?.url || "",
+        lastMessageId: String(msg._id),
+        prevLastReadAt,
+      });
+    }
 
   return sendSuccess(
     res,
@@ -242,9 +247,6 @@ export const getMessageSeen = catchAsync(
 export const getChatPresence = catchAsync(
   async (req: Request, res: Response) => {
     const m = getMessages(req.locale || DEFAULT_LOCALE);
-    if (req.user!.role !== "admin" && req.user!.role !== "moderator") {
-      throw new AppError(m.chat.presenceStaffOnly, 403, "FORBIDDEN");
-    }
 
     const members = await User.find({
       status: "approved",

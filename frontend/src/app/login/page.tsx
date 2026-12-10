@@ -267,12 +267,14 @@ function LoginContent() {
                 </Link>
               </div>
             )}
-            <div>
+            {!isAuthenticated && (
+              <div>
               {t("noAccount")}{" "}
               <Link href="/join" className="font-semibold text-primary hover:underline">
                 {t("joinLink")}
               </Link>
-            </div>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

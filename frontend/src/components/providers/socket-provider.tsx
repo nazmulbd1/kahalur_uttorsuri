@@ -109,16 +109,16 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   }, [isEligible]);
 
   const refreshPresence = React.useCallback(async () => {
-    if (!isEligible || !isStaff) return;
+    if (!isEligible) return;
     try {
       const res = await getChatPresence();
       if (res.data) {
         useChatStore.getState().setPresence(res.data);
       }
     } catch {
-      // ignore non-staff / transient errors
+      // ignore transient errors
     }
-  }, [isEligible, isStaff]);
+  }, [isEligible]);
 
   const refetchMessages = React.useCallback(async () => {
     if (!isEligible) return;
@@ -185,9 +185,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     }
 
     refreshUnread();
-    if (isStaff) {
-      refreshPresence();
-    }
+    refreshPresence();
 
     const onOnline = () => {
       if (USE_MOCK) {
@@ -197,7 +195,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         socketRef.current?.connect();
       }
       refreshUnread();
-      if (isStaff) refreshPresence();
+      refreshPresence();
       if (pathnameRef.current === "/chat") {
         refetchMessages();
       }
@@ -210,7 +208,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const onVisibilityOrFocus = () => {
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
       refreshUnread();
-      if (isStaff) refreshPresence();
+      refreshPresence();
       if (pathnameRef.current === "/chat") {
         refetchMessages();
       }
@@ -248,9 +246,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     socket.on("connect", () => {
       useChatStore.getState().setConnectionStatus("connected");
       socket.emit("chat:join");
+      refreshPresence();
       if (hasConnectedOnce) {
         refreshUnread();
-        if (isStaff) refreshPresence();
         if (pathnameRef.current === "/chat") {
           refetchMessages();
         }
@@ -302,13 +300,20 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
     socket.on(
       "chat:seen",
-      (payload: { userId?: string; name?: string; avatar?: string; lastMessageId?: string }) => {
+      (payload: {
+        userId?: string;
+        name?: string;
+        avatar?: string;
+        lastMessageId?: string;
+        prevLastReadAt?: string | null;
+      }) => {
         if (!payload?.userId || !payload?.lastMessageId) return;
         useChatStore.getState().applySeenUpdate({
           userId: payload.userId,
           name: payload.name || tCommon("someone"),
           avatar: payload.avatar,
           lastMessageId: payload.lastMessageId,
+          prevLastReadAt: payload.prevLastReadAt ?? null,
         });
       }
     );
@@ -316,7 +321,14 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     socket.on(
       "chat:presence",
       (payload: { userId?: string; online?: boolean; lastActiveAt?: string | null }) => {
-        if (!isStaff || !payload?.userId) return;
+        if (!payload?.userId) return;
+        const known = useChatStore
+          .getState()
+          .presence.some((p) => p.user._id === payload.userId);
+        if (!known) {
+          refreshPresence();
+          return;
+        }
         useChatStore.getState().upsertPresence({
           userId: payload.userId,
           online: Boolean(payload.online),

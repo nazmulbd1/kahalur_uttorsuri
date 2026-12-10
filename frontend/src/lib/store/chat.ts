@@ -98,6 +98,7 @@ interface ChatStoreState {
     name: string;
     avatar?: string;
     lastMessageId: string;
+    prevLastReadAt?: string | null;
   }) => void;
 
   setConnectionStatus: (status: SocketConnectionStatus) => void;
@@ -273,16 +274,23 @@ export const useChatStore = create<ChatStoreState>((set, get) => ({
       ),
     })),
 
-  applySeenUpdate: ({ userId, name, avatar, lastMessageId }) =>
+  applySeenUpdate: ({ userId, name, avatar, lastMessageId, prevLastReadAt }) =>
     set((s) => {
       const targetIdx = s.messages.findIndex((m) => m._id === lastMessageId);
       if (targetIdx === -1) return s;
+
+      const prevReadMs = prevLastReadAt ? new Date(prevLastReadAt).getTime() : null;
 
       const updated = s.messages.map((m, idx) => {
         if (idx > targetIdx || m.isUnsent) return m;
         const senderId =
           typeof m.sender === "object" ? m.sender._id : String(m.sender);
         if (senderId === userId) return m;
+
+        if (prevReadMs !== null && !isNaN(prevReadMs)) {
+          const msgMs = new Date(m.createdAt).getTime();
+          if (msgMs <= prevReadMs) return m;
+        }
 
         const existingSeenBy = m.seenBy || [];
         if (existingSeenBy.some((u) => u._id === userId)) return m;

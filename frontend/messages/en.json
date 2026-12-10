@@ -209,7 +209,7 @@
     "groupChat": "Group Chat",
     "login": "Login",
     "logout": "Logout",
-    "join": "Join Us",
+    "join": "Sign In",
     "menu": "Menu",
     "close": "Close"
   },
@@ -620,6 +620,7 @@
     "seen": {
       "sent": "Sent",
       "seenByLabel": "Seen by",
+      "seenByNames": "Seen by {names}",
       "moreCount": "+{count}",
       "openDetailsAria": "View who saw this message",
       "modalTitle": "Message Read Status",

@@ -139,11 +139,8 @@ export function SiteHeader() {
             </div>
           ) : (
             <div className="hidden sm:flex items-center gap-2">
-              <Button asChild variant="outline" size="sm">
-                <Link href="/login">{t("login")}</Link>
-              </Button>
               <Button asChild variant="accent" size="sm">
-                <Link href="/join">{t("join")}</Link>
+                <Link href="/login">{t("join")}</Link>
               </Button>
             </div>
           )}
@@ -233,13 +230,8 @@ export function SiteHeader() {
                 </>
               ) : (
                 <>
-                  <Button asChild variant="outline">
-                    <Link href="/login" onClick={() => setOpen(false)}>
-                      {t("login")}
-                    </Link>
-                  </Button>
                   <Button asChild variant="accent">
-                    <Link href="/join" onClick={() => setOpen(false)}>
+                    <Link href="/login" onClick={() => setOpen(false)}>
                       {t("join")}
                     </Link>
                   </Button>

@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { getMessageSeen } from "@/lib/api/chat";
+import { useChatStore } from "@/lib/store/chat";
 import { formatDateTime, formatNumber } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 import type { Locale } from "@/i18n/config";
@@ -49,6 +50,15 @@ export function SeenRow({
 
   const visibleAvatars = seenBy.slice(0, 3);
   const extraCount = Math.max(0, seenCount - visibleAvatars.length);
+  const previewNames = visibleAvatars
+    .slice(0, 2)
+    .map((u) => u.name.trim().split(/\s+/)[0] || u.name)
+    .join(", ");
+  const remainingForNames = Math.max(0, seenCount - Math.min(2, visibleAvatars.length));
+  const namesSummary =
+    remainingForNames > 0
+      ? `${previewNames} ${t("moreCount", { count: formatNumber(remainingForNames, locale) })}`
+      : previewNames;
 
   return (
     <button
@@ -56,12 +66,11 @@ export function SeenRow({
       onClick={onClick}
       aria-label={t("openDetailsAria")}
       className={cn(
-        "mt-1 inline-flex min-h-[24px] items-center gap-1 rounded-full px-1 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+        "mt-1 inline-flex min-h-[24px] max-w-full items-center gap-1.5 rounded-full px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
         isOwn ? "self-end" : "self-start"
       )}
     >
-      <span className="sr-only">{t("seenByLabel")}</span>
-      <span className="flex items-center -space-x-1">
+      <span className="flex shrink-0 items-center -space-x-1">
         <AnimatePresence initial={false}>
           {visibleAvatars.map((u) => (
             <motion.span
@@ -82,7 +91,12 @@ export function SeenRow({
           ))}
         </AnimatePresence>
       </span>
-      {extraCount > 0 && (
+      {previewNames && (
+        <span className="truncate font-medium">
+          {t("seenByNames", { names: namesSummary })}
+        </span>
+      )}
+      {!previewNames && extraCount > 0 && (
         <span className="font-semibold">
           {t("moreCount", { count: formatNumber(extraCount, locale) })}
         </span>
@@ -108,6 +122,9 @@ export function SeenDetailModal({
   const [detail, setDetail] = React.useState<MessageSeenDetail | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [tab, setTab] = React.useState<"seen" | "notSeen">("seen");
+  const liveSeenCount = useChatStore((s) =>
+    messageId ? s.messages.find((m) => m._id === messageId)?.seenCount ?? 0 : 0
+  );
 
   React.useEffect(() => {
     if (!messageId) {
@@ -131,6 +148,22 @@ export function SeenDetailModal({
       cancelled = true;
     };
   }, [messageId]);
+
+  // মডাল খোলা থাকা অবস্থায় নতুন কেউ দেখলে সাথে সাথে আপডেট
+  React.useEffect(() => {
+    if (!messageId) return;
+    let cancelled = false;
+    getMessageSeen(messageId)
+      .then((res) => {
+        if (!cancelled && res.data) {
+          setDetail(res.data);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [messageId, liveSeenCount]);
 
   const seenList = detail?.seenBy || [];
   const notSeenList = detail?.notSeen || [];

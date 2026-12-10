@@ -22,6 +22,7 @@ export interface SeenBroadcastPayload {
   name: string;
   avatar: string;
   lastMessageId: string;
+  prevLastReadAt?: string | null;
 }
 
 // একজনের দ্রুত পরপর আসা seen ইভেন্ট ৫০০ms-এ একত্র (throttle) করার ম্যাপ
@@ -47,7 +48,7 @@ export function addOnlineSocket(userId: string, socketId: string): boolean {
   set.add(socketId);
 
   if (becameOnline) {
-    getIO()?.to(STAFF_PRESENCE_ROOM).emit("chat:presence", {
+    getIO()?.to(CHAT_ROOM).emit("chat:presence", {
       userId,
       online: true,
       lastActiveAt: null,
@@ -69,7 +70,7 @@ export async function removeOnlineSocket(
   const lastActiveAt = new Date();
   await User.findByIdAndUpdate(userId, { lastActiveAt }).catch(() => undefined);
 
-  getIO()?.to(STAFF_PRESENCE_ROOM).emit("chat:presence", {
+  getIO()?.to(CHAT_ROOM).emit("chat:presence", {
     userId,
     online: false,
     lastActiveAt,
@@ -101,7 +102,7 @@ export function disconnectRemovedUser(userId: string) {
 
   const lastActiveAt = new Date();
   void User.findByIdAndUpdate(userId, { lastActiveAt }).catch(() => undefined);
-  io.to(STAFF_PRESENCE_ROOM).emit("chat:presence", {
+  getIO()?.to(CHAT_ROOM).emit("chat:presence", {
     userId,
     online: false,
     lastActiveAt,
@@ -111,7 +112,14 @@ export function disconnectRemovedUser(userId: string) {
 export function emitThrottledSeen(payload: SeenBroadcastPayload) {
   const existing = pendingSeenMap.get(payload.userId);
   if (existing) {
-    existing.payload = payload;
+    existing.payload = {
+      ...payload,
+      // প্রথমবার যেখান থেকে পড়া শুরু হয়েছিল সেটা ধরে রাখি যেন মাঝের মেসেজগুলো বাদ না পড়ে
+      prevLastReadAt:
+        existing.payload.prevLastReadAt !== undefined
+          ? existing.payload.prevLastReadAt
+          : payload.prevLastReadAt,
+    };
     return;
   }
 

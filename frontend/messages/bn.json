@@ -209,7 +209,7 @@
     "groupChat": "গ্রুপ চ্যাট",
     "login": "লগইন",
     "logout": "লগআউট",
-    "join": "সদস্য হোন",
+    "join": "সাইন ইন",
     "menu": "মেনু",
     "close": "বন্ধ করুন"
   },
@@ -620,6 +620,7 @@
     "seen": {
       "sent": "পাঠানো হয়েছে",
       "seenByLabel": "দেখেছেন",
+      "seenByNames": "দেখেছেন: {names}",
       "moreCount": "+{count}",
       "openDetailsAria": "কারা মেসেজটি দেখেছে দেখুন",
       "modalTitle": "মেসেজ দেখার অবস্থা",

@@ -8,11 +8,13 @@ import { MapPin, Phone, Mail, Heart } from "lucide-react";
 import { FacebookIcon } from "@/components/ui/facebook-icon";
 import { formatNumber } from "@/lib/utils/format";
 import type { Locale } from "@/i18n/config";
+import { useAuthStore } from "@/lib/store/auth";
 
 export function SiteFooter() {
   const locale = useLocale() as Locale;
   const tNav = useTranslations("nav");
   const tCommon = useTranslations("common");
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const [year, setYear] = React.useState<string>(() => formatNumber("2025", locale));
 
   React.useEffect(() => {
@@ -74,14 +76,16 @@ export function SiteFooter() {
               {tCommon("footer.important")}
             </h3>
             <ul className="space-y-2.5">
-              <li>
-                <Link
-                  href="/join"
-                  className="text-sm text-muted-foreground hover:text-primary"
-                >
-                  {tCommon("footer.becomeMember")}
-                </Link>
-              </li>
+              {!isAuthenticated && (
+                <li>
+                  <Link
+                    href="/join"
+                    className="text-sm text-muted-foreground hover:text-primary"
+                  >
+                    {tCommon("footer.becomeMember")}
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link
                   href="/login"

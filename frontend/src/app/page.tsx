@@ -25,6 +25,7 @@ import { getStats, getSettings } from "@/lib/api/site";
 import { getLocalized } from "@/lib/utils/localize";
 import { Badge } from "@/components/ui/badge";
 import type { Locale } from "@/i18n/config";
+import { AccountJoinLink } from "@/components/auth/account-join-link";
 
 export default async function HomePage() {
   const locale = (await getLocale()) as Locale;
@@ -147,12 +148,10 @@ export default async function HomePage() {
               </p>
 
               <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row lg:justify-start">
-                <Button asChild size="lg" variant="accent" className="w-full sm:w-auto">
-                  <Link href="/join">
-                    {t("joinCta")}
-                    <ArrowRight className="h-5 w-5" />
-                  </Link>
-                </Button>
+                <AccountJoinLink className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-6 text-base font-semibold text-accent-foreground shadow-sm transition-colors hover:bg-accent/90 sm:w-auto">
+                  {t("joinCta")}
+                  <ArrowRight className="h-5 w-5" />
+                </AccountJoinLink>
                 <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
                   <Link href="/posts">{t("exploreWork")}</Link>
                 </Button>
@@ -296,12 +295,10 @@ export default async function HomePage() {
             <p className="mx-auto mt-4 max-w-2xl text-lg text-white/85">
               {t("cta.subtitle")}
             </p>
-            <Button asChild size="lg" variant="accent" className="mt-8">
-              <Link href="/join">
-                {t("cta.button")}
-                <ArrowRight className="h-5 w-5" />
-              </Link>
-            </Button>
+            <AccountJoinLink className="mt-8 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-accent px-6 text-base font-semibold text-accent-foreground shadow-sm transition-colors hover:bg-accent/90">
+              {t("cta.button")}
+              <ArrowRight className="h-5 w-5" />
+            </AccountJoinLink>
           </div>
         </div>
       </section>

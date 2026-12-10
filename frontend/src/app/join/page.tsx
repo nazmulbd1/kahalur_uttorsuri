@@ -29,16 +29,24 @@ import { cn } from "@/lib/utils/cn";
 import { toEnDigits } from "@/lib/utils/format";
 import { toast } from "sonner";
 import type { Locale } from "@/i18n/config";
+import { useAuthStore } from "@/lib/store/auth";
 
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
 export default function JoinPage() {
   const router = useRouter();
+  const { isAuthenticated, user } = useAuthStore();
   const locale = useLocale() as Locale;
   const t = useTranslations("join");
   const [step, setStep] = React.useState(1);
   const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null);
   const [avatarFile, setAvatarFile] = React.useState<File | null>(null);
+
+  React.useEffect(() => {
+    if (isAuthenticated && user?.status === "approved") {
+      router.replace("/profile");
+    }
+  }, [isAuthenticated, router, user]);
 
   const schema = React.useMemo(
     () =>

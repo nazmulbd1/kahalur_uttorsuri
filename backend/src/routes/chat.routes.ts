@@ -5,7 +5,6 @@ import {
   requireApproved,
   requireChatAccess,
 } from "../middlewares/auth.middleware";
-import { restrictTo } from "../middlewares/role.middleware";
 import { uploadImageMiddleware } from "../middlewares/upload.middleware";
 import { validateBody } from "../middlewares/validate.middleware";
 import { reactionLimiter } from "../middlewares/rateLimit.middleware";
@@ -28,12 +27,7 @@ router.post(
   validateBody(createMarkChatReadSchema),
   chatCtrl.markChatRead
 );
-router.get(
-  "/presence",
-  requireChatAccess,
-  restrictTo("admin", "moderator"),
-  chatCtrl.getChatPresence
-);
+router.get("/presence", requireChatAccess, chatCtrl.getChatPresence);
 
 router.get("/messages", requireChatAccess, chatCtrl.getChatMessages);
 router.get("/messages/:id/seen", requireChatAccess, chatCtrl.getMessageSeen);
