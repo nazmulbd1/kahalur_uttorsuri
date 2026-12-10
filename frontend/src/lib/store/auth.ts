@@ -44,13 +44,13 @@ export const useAuthStore = create<AuthState>((set) => ({
         set({ user: loggedUser, isAuthenticated: true, loading: false });
         if (typeof window !== "undefined") {
           document.cookie =
-            "auth_token=mock; path=/; max-age=86400; SameSite=Lax";
+            "auth_token=mock; path=/; max-age=31536000; SameSite=Lax";
         }
       } else if (loggedUser.status === "deletion_requested") {
         set({ user: loggedUser, isAuthenticated: false, loading: false });
         if (typeof window !== "undefined") {
           document.cookie =
-            "auth_token=mock; path=/; max-age=86400; SameSite=Lax";
+            "auth_token=mock; path=/; max-age=31536000; SameSite=Lax";
         }
       } else {
         // আবেদন অনুমোদিত না হলে সদস্য-সুবিধা বা auth cookie পাবে না

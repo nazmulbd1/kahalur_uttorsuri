@@ -17,7 +17,8 @@ export function signAccessToken(payload: JwtPayload): string {
 }
 
 export function signRefreshToken(payload: JwtPayload): string {
-  return jwt.sign(payload, env.JWT_REFRESH_SECRET, { expiresIn: "7d" });
+  // দীর্ঘমেয়াদি সেশন: ব্যবহারকারী নিজে লগআউট না করলে সক্রিয় ব্যবহারে লগইন থাকবে
+  return jwt.sign(payload, env.JWT_REFRESH_SECRET, { expiresIn: "30d" });
 }
 
 export function verifyAccessToken(token: string): JwtPayload {
@@ -53,7 +54,7 @@ export function setAuthCookies(
   });
   res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
     ...base,
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    maxAge: 30 * 24 * 60 * 60 * 1000,
   });
 }
 
