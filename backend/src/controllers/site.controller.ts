@@ -172,7 +172,12 @@ export const updateDeveloperAvatar = catchAsync(
     if (!settings.developer) {
       settings.developer = {} as ISiteSettings["developer"];
     }
-    const previous = settings.developer.avatar;
+
+    // `developer.avatar` একটি nested path — নতুন মান বসালে আগের রেফারেন্সও একই
+    // অবজেক্টকেই পয়েন্ট করে থাকে। তাই পুরনো URL/publicId আগে স্ট্রিং হিসেবে
+    // আলাদা করে রাখা হচ্ছে, নাহলে সবেমাত্র আপলোড করা ছবিটিই মুছে যেত।
+    const previousUrl = settings.developer.avatar?.url || "";
+    const previousPublicId = settings.developer.avatar?.publicId || "";
 
     const asset = await uploadImage(
       req.file,
@@ -187,8 +192,8 @@ export const updateDeveloperAvatar = catchAsync(
     };
     await settings.save();
 
-    if (previous?.publicId || previous?.url) {
-      await deleteImage(previous.publicId, previous.url).catch(() => undefined);
+    if (previousPublicId || previousUrl) {
+      await deleteImage(previousPublicId, previousUrl).catch(() => undefined);
     }
 
     return sendSuccess(res, serializeSiteSettings(settings), m.site.settingsSaved);
