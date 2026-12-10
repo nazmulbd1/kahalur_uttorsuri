@@ -11,11 +11,25 @@ export function getClientLocale(): Locale {
 }
 
 /**
+ * Server Component-এ axios-এর জন্য অবশ্যই absolute URL লাগে। ব্রাউজারে
+ * relative "/api/v1" চলে (Next.js rewrite proxy হয়ে ব্যাকএন্ডে যায়), কিন্তু
+ * Node-এ relative URL "Invalid URL" error দেয়। তাই সার্ভারে সরাসরি
+ * BACKEND_URL ব্যবহার করি; ক্লায়েন্টে আগের মতোই relative/proxied URL থাকে।
+ */
+function resolveBaseURL(): string {
+  if (typeof window === "undefined") {
+    const backendUrl = process.env.BACKEND_URL?.replace(/\/+$/, "");
+    if (backendUrl) return `${backendUrl}/api/v1`;
+  }
+  return process.env.NEXT_PUBLIC_API_URL || "/api/v1";
+}
+
+/**
  * Axios কেন্দ্রীয় ইনস্ট্যান্স। withCredentials: true দিয়ে
  * httpOnly cookie (JWT) এবং Accept-Language header সহ সব অনুরোধ পাঠায়।
  */
 const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "/api/v1",
+  baseURL: resolveBaseURL(),
   withCredentials: true,
   timeout: 45000,
   headers: {
