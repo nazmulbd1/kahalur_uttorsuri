@@ -65,7 +65,7 @@ export function ReactionPickerPopover({
       role="toolbar"
       aria-label={t("pickerAria")}
       className={cn(
-        "z-30 flex items-center gap-0.5 rounded-full border border-border bg-card px-1.5 py-1 shadow-lg dark:border-slate-700 dark:bg-slate-900",
+        "z-30 flex max-w-[calc(100vw-1.5rem)] items-center gap-0.5 rounded-full border border-border bg-card px-1 py-0.5 shadow-lg dark:border-slate-700 dark:bg-slate-900 sm:px-1.5 sm:py-1",
         alignRight ? "origin-bottom-right" : "origin-bottom-left"
       )}
     >
@@ -84,7 +84,7 @@ export function ReactionPickerPopover({
             aria-label={label}
             aria-pressed={active}
             className={cn(
-              "flex h-10 w-10 items-center justify-center rounded-full text-xl transition-transform duration-150 hover:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+              "flex h-8 w-8 items-center justify-center rounded-full text-base transition-transform duration-150 hover:scale-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-10 sm:w-10 sm:text-xl",
               active
                 ? "bg-primary/15 ring-1 ring-primary dark:bg-primary/30"
                 : "hover:bg-muted dark:hover:bg-slate-800"
@@ -96,13 +96,13 @@ export function ReactionPickerPopover({
       })}
       {canUnsend && onUnsendClick && (
         <>
-          <span className="mx-0.5 h-6 w-px bg-border" />
+          <span className="mx-0.5 h-5 w-px bg-border sm:h-6" />
           <button
             type="button"
             onClick={onUnsendClick}
             title={tUnsend("button")}
             aria-label={tUnsend("aria")}
-            className="flex h-10 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+            className="flex h-8 items-center gap-1 rounded-full px-2 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive sm:h-10 sm:px-2.5"
           >
             <Trash2 className="h-4 w-4" />
             <span className="hidden sm:inline">{tUnsend("button")}</span>

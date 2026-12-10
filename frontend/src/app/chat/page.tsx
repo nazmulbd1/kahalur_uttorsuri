@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -69,6 +70,90 @@ function getFirstName(fullName?: string, fallback = "Member"): string {
   if (!fullName) return fallback;
   const parts = fullName.trim().split(/\s+/);
   return parts[0] || fallback;
+}
+
+/**
+ * রিঅ্যাকশন পিকারকে document.body-তে portal করে বাবলের রেক্ট থেকে ডাইনামিক
+ * পজিশন দেয়, যাতে মেসেজ এরিয়ার overflow/scroll ক্লিপিং না হয়। উপরে জায়গা
+ * না থাকলে পপওভার বাবলের নিচে ফ্লিপ করে। যেকোনো ডিভাইসে (mouse/touch/pen)
+ * বাইরে pointerdown করলে onOutside কল হয়।
+ */
+function ReactionPickerPortal({
+  messageId,
+  alignRight,
+  onOutside,
+  children,
+}: {
+  messageId: string;
+  alignRight?: boolean;
+  onOutside: () => void;
+  children: React.ReactNode;
+}) {
+  const ref = React.useRef<HTMLDivElement | null>(null);
+  const [style, setStyle] = React.useState<React.CSSProperties>({
+    top: 0,
+    left: 0,
+    visibility: "hidden",
+  });
+
+  const findAnchor = React.useCallback(
+    () => document.querySelector<HTMLElement>(`[data-msg-anchor="${messageId}"]`),
+    [messageId]
+  );
+
+  const update = React.useCallback(() => {
+    const anchor = findAnchor();
+    const el = ref.current;
+    if (!anchor || !el) return;
+    const rect = anchor.getBoundingClientRect();
+    // offsetWidth/Height ব্যবহার করা হয় যাতে inner motion.div-এর scale
+    // transform মাপকে প্রভাবিত না করে।
+    const width = el.offsetWidth;
+    const height = el.offsetHeight;
+    const margin = 8;
+    let top = rect.top - height - margin;
+    if (top < margin) top = rect.bottom + margin; // উপরে জায়গা না থাকলে নিচে ফ্লিপ
+    top = Math.min(top, window.innerHeight - height - margin);
+    top = Math.max(top, margin);
+    let left = alignRight ? rect.right - width : rect.left;
+    left = Math.min(left, window.innerWidth - width - margin);
+    left = Math.max(left, margin);
+    setStyle({ top, left, visibility: "visible" });
+  }, [findAnchor, alignRight]);
+
+  React.useLayoutEffect(() => {
+    update();
+  }, [update]);
+
+  React.useEffect(() => {
+    window.addEventListener("scroll", update, true);
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update, true);
+      window.removeEventListener("resize", update);
+    };
+  }, [update]);
+
+  React.useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (ref.current?.contains(target)) return;
+      if (findAnchor()?.contains(target)) return;
+      onOutside();
+    };
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [findAnchor, onOutside]);
+
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
+    <div ref={ref} style={style} className="fixed z-[60]">
+      {children}
+    </div>,
+    document.body
+  );
 }
 
 export default function ChatPage() {
@@ -254,6 +339,23 @@ function ChatRoom({ userId }: { userId: string }) {
   const onlineStaffCount = React.useMemo(
     () => presence.filter((p) => p.online).length,
     [presence]
+  );
+
+  const activePickerMsg = React.useMemo(
+    () => messages.find((m) => m._id === activePickerMsgId) ?? null,
+    [messages, activePickerMsgId]
+  );
+  const closePicker = React.useCallback(() => setActivePickerMsgId(null), []);
+  const pickerSenderId = activePickerMsg
+    ? typeof activePickerMsg.sender === "object"
+      ? activePickerMsg.sender?._id
+      : activePickerMsg.sender
+    : null;
+  const pickerIsOwn = Boolean(
+    userId && pickerSenderId && String(pickerSenderId) === String(userId)
+  );
+  const pickerIsUnsent = Boolean(
+    activePickerMsg?.isUnsent || activePickerMsg?.isDeleted
   );
 
   const scrollToBottom = React.useCallback((behavior: ScrollBehavior = "smooth") => {
@@ -716,34 +818,12 @@ function ChatRoom({ userId }: { userId: string }) {
 
                       {/* Bubble column + chip + seen row */}
                       <div
+                        data-msg-anchor={msg._id}
                         className={cn(
                           "relative flex max-w-[82%] flex-col sm:max-w-[70%]",
                           isOwn ? "items-end" : "items-start"
                         )}
                       >
-                        {/* Floating Reaction / Unsend Popover */}
-                        <AnimatePresence>
-                          {isPickerOpen && !isUnsent && (
-                            <div
-                              className={cn(
-                                "absolute -top-12 z-30",
-                                isOwn ? "right-0" : "left-0"
-                              )}
-                            >
-                              <ReactionPickerPopover
-                                myReaction={msg.myReaction}
-                                onSelect={(type) => handleToggleReaction(msg._id, type)}
-                                canUnsend={canUnsend}
-                                onUnsendClick={() => {
-                                  setActivePickerMsgId(null);
-                                  setConfirmUnsendId(msg._id);
-                                }}
-                                alignRight={isOwn}
-                              />
-                            </div>
-                          )}
-                        </AnimatePresence>
-
                         <div
                           className={cn(
                             "flex items-center gap-1.5",
@@ -1128,6 +1208,26 @@ function ChatRoom({ userId }: { userId: string }) {
             className="max-h-[90vh] max-w-full object-contain"
           />
         </div>
+      )}
+
+      {/* Reaction picker popover — মেসেজ এরিয়ার ক্লিপিং এড়াতে body-তে portal */}
+      {activePickerMsg && !pickerIsUnsent && (
+        <ReactionPickerPortal
+          messageId={activePickerMsg._id}
+          alignRight={pickerIsOwn}
+          onOutside={closePicker}
+        >
+          <ReactionPickerPopover
+            myReaction={activePickerMsg.myReaction}
+            onSelect={(type) => handleToggleReaction(activePickerMsg._id, type)}
+            canUnsend={pickerIsOwn}
+            onUnsendClick={() => {
+              setActivePickerMsgId(null);
+              setConfirmUnsendId(activePickerMsg._id);
+            }}
+            alignRight={pickerIsOwn}
+          />
+        </ReactionPickerPortal>
       )}
     </div>
   );

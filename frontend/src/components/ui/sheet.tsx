@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils/cn";
 import { X } from "lucide-react";
 
@@ -35,7 +36,10 @@ const Sheet = ({ open, onOpenChange, side = "right", children }: SheetProps) => 
 
   if (!open) return null;
 
-  return (
+  // overlay-কে document.body-তে portal করা হয়, যাতে header-এর মতো
+  // backdrop-filter (যা fixed বলয়ে containing block তৈরি করে) সম্পন্ন
+  // অ্যান্সেস্টরের ভেতরে ড্রয়ার ক্লিপ/ভাঙা না পড়ে।
+  return createPortal(
     <SheetContext.Provider value={{ open, onOpenChange }}>
       <div className="fixed inset-0 z-50" role="dialog" aria-modal="true">
         <div
@@ -51,7 +55,8 @@ const Sheet = ({ open, onOpenChange, side = "right", children }: SheetProps) => 
           {children}
         </div>
       </div>
-    </SheetContext.Provider>
+    </SheetContext.Provider>,
+    document.body
   );
 };
 
