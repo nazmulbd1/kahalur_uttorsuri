@@ -197,8 +197,24 @@ export interface DashboardData {
   pendingApplications: number;
   chatMembers: number;
   deletionRequests?: number;
+  profileChanges?: number;
   monthlyPosts: { month: string; count: number }[];
   monthlyMembers: { month: string; count: number }[];
+}
+
+export interface ProfileFieldChange {
+  field: string;
+  from: string;
+  to: string;
+}
+
+export interface ProfileChangeItem {
+  _id: string;
+  action: string;
+  actor: { _id: string; name: string; role?: UserRole } | string;
+  targetUser?: { userId?: string; name?: string };
+  meta?: { changes?: ProfileFieldChange[]; byAdmin?: boolean };
+  createdAt: string;
 }
 
 export interface AuditLogItem {

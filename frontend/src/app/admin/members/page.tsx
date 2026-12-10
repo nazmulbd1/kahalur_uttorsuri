@@ -10,9 +10,13 @@ import {
   permanentDeleteMember,
   makeModerator,
   removeModerator,
+  updateMemberProfile,
 } from "@/lib/api/admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { CountBadge } from "@/components/ui/count-badge";
 import { Avatar } from "@/components/ui/avatar";
@@ -36,16 +40,21 @@ import {
 import { useAuthStore } from "@/lib/store/auth";
 import {
   PROFILE_OPTION_GROUPS,
+  GENDER_OPTIONS,
+  RELIGION_OPTIONS,
+  MARITAL_STATUS_OPTIONS,
   type ProfileOptionGroup,
 } from "@/lib/constants/profile-options";
 import { toast } from "sonner";
 import type { User } from "@/types";
 
+const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+
 export default function MembersPage() {
   const t = useTranslations("admin.members");
   const tRoles = useTranslations("common.roles");
   const tStatuses = useTranslations("common.statuses");
-  const tApp = useTranslations("admin.applications");
+  const tProfile = useTranslations("auth.profile");
   const tCommon = useTranslations("common");
   const tOptions = useTranslations("common.profileOptions");
   const optLabel = (group: ProfileOptionGroup, code?: string) =>
@@ -59,6 +68,18 @@ export default function MembersPage() {
   const [selected, setSelected] = React.useState<User | null>(null);
   const [modalOpen, setModalOpen] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<User | null>(null);
+  const [editing, setEditing] = React.useState(false);
+  const [form, setForm] = React.useState<Partial<User>>({});
+
+  const openDetails = (member: User) => {
+    setSelected(member);
+    setForm({ ...member });
+    setEditing(false);
+    setModalOpen(true);
+  };
+
+  const setField = (key: keyof User, value: string) =>
+    setForm((prev) => ({ ...prev, [key]: value }));
 
   const roleLabels: Record<string, string> = {
     admin: tRoles("admin"),
@@ -117,6 +138,26 @@ export default function MembersPage() {
     onSuccess: () => {
       toast.success(t("removeModToast"));
       queryClient.invalidateQueries({ queryKey: ["admin-members"] });
+    },
+  });
+
+  const updateProfileMut = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<User> }) =>
+      updateMemberProfile(id, data),
+    onSuccess: (res) => {
+      toast.success(res?.message || t("editSuccessToast"));
+      queryClient.invalidateQueries({ queryKey: ["admin-members"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-profile-changes"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-audit-logs"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
+      if (res?.data) {
+        setSelected(res.data);
+        setForm({ ...res.data });
+      }
+      setEditing(false);
+    },
+    onError: (err: any) => {
+      toast.error(err?.response?.data?.message || t("editFailedToast"));
     },
   });
 
@@ -224,10 +265,7 @@ export default function MembersPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => {
-                            setSelected(m);
-                            setModalOpen(true);
-                          }}
+                          onClick={() => openDetails(m)}
                           title={t("detailsTitle")}
                         >
                           <Eye className="h-4 w-4" />
@@ -293,9 +331,9 @@ export default function MembersPage() {
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("modalTitle")}</DialogTitle>
+            <DialogTitle>{editing ? t("editTitle") : t("modalTitle")}</DialogTitle>
           </DialogHeader>
-          {selected && (
+          {selected && !editing && (
             <div className="space-y-4">
               <div className="flex items-center gap-4">
                 <Avatar
@@ -312,19 +350,28 @@ export default function MembersPage() {
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <InfoField label={tApp("colPhone")} value={selected.phone} />
-                <InfoField label={tCommon("footer.email")} value={selected.email} />
-                <InfoField label={tApp("colProfession")} value={selected.profession || "-"} />
-                <InfoField label={tApp("bloodGroup")} value={selected.bloodGroup || "-"} />
-                <InfoField label={tApp("gender")} value={optLabel("gender", selected.gender)} />
-                <InfoField label={tApp("religion")} value={optLabel("religion", selected.religion)} />
-                <InfoField label={tApp("maritalStatus")} value={optLabel("maritalStatus", selected.maritalStatus)} />
-                <InfoField label={tApp("orgPosition")} value={selected.orgPosition || "-"} />
-                <InfoField label={tApp("presentAddress")} value={selected.presentAddress || "-"} />
-                <InfoField label={tApp("permanentAddress")} value={selected.permanentAddress || "-"} />
+                <InfoField label={tProfile("phone")} value={selected.phone} />
+                <InfoField label={tProfile("email")} value={selected.email} />
+                <InfoField label={tProfile("fatherName")} value={selected.fatherName || "-"} />
+                <InfoField label={tProfile("dateOfBirth")} value={selected.dateOfBirth || "-"} />
+                <InfoField label={tProfile("profession")} value={selected.profession || "-"} />
+                <InfoField label={tProfile("bloodGroup")} value={selected.bloodGroup || "-"} />
+                <InfoField label={tProfile("gender")} value={optLabel("gender", selected.gender)} />
+                <InfoField label={tProfile("religion")} value={optLabel("religion", selected.religion)} />
+                <InfoField label={tProfile("maritalStatus")} value={optLabel("maritalStatus", selected.maritalStatus)} />
+                <InfoField label={tProfile("orgPosition")} value={selected.orgPosition || "-"} />
+                <InfoField label={tProfile("education")} value={selected.education || "-"} />
+                <InfoField label={tProfile("presentAddress")} value={selected.presentAddress || "-"} />
+                <InfoField label={tProfile("permanentAddress")} value={selected.permanentAddress || "-"} />
+                <InfoField label={tProfile("bio")} value={selected.bio || "-"} />
               </div>
-              {canDeleteMember(selected) && (
-                <DialogFooter>
+              <DialogFooter className="flex-col gap-2 sm:flex-row">
+                {currentUser?.role === "admin" && (
+                  <Button variant="outline" onClick={() => setEditing(true)}>
+                    {t("editBtn")}
+                  </Button>
+                )}
+                {canDeleteMember(selected) && (
                   <Button
                     variant="destructive"
                     onClick={() => {
@@ -334,8 +381,196 @@ export default function MembersPage() {
                   >
                     <Trash2 className="h-4 w-4" /> {t("deleteBtn")}
                   </Button>
-                </DialogFooter>
-              )}
+                )}
+              </DialogFooter>
+            </div>
+          )}
+
+          {selected && editing && (
+            <div className="space-y-4">
+              <div className="grid max-h-[60vh] gap-4 overflow-y-auto pr-1 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="editName">{tProfile("name")}</Label>
+                  <Input
+                    id="editName"
+                    className="mt-1.5"
+                    value={form.name || ""}
+                    onChange={(e) => setField("name", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="editFatherName">{tProfile("fatherName")}</Label>
+                  <Input
+                    id="editFatherName"
+                    className="mt-1.5"
+                    value={form.fatherName || ""}
+                    onChange={(e) => setField("fatherName", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="editEmail">{tProfile("email")}</Label>
+                  <Input
+                    id="editEmail"
+                    type="email"
+                    className="mt-1.5"
+                    value={form.email || ""}
+                    onChange={(e) => setField("email", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="editPhone">{tProfile("phone")}</Label>
+                  <Input
+                    id="editPhone"
+                    inputMode="tel"
+                    className="mt-1.5"
+                    value={form.phone || ""}
+                    onChange={(e) => setField("phone", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="editDob">{tProfile("dateOfBirth")}</Label>
+                  <Input
+                    id="editDob"
+                    type="date"
+                    className="mt-1.5"
+                    value={form.dateOfBirth || ""}
+                    onChange={(e) => setField("dateOfBirth", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="editBlood">{tProfile("bloodGroup")}</Label>
+                  <Select
+                    id="editBlood"
+                    className="mt-1.5"
+                    value={form.bloodGroup || ""}
+                    onChange={(e) => setField("bloodGroup", e.target.value)}
+                  >
+                    <option value="">{t("selectPlaceholder")}</option>
+                    {bloodGroups.map((g) => (
+                      <option key={g} value={g}>{g}</option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="editGender">{tProfile("gender")}</Label>
+                  <Select
+                    id="editGender"
+                    className="mt-1.5"
+                    value={form.gender || ""}
+                    onChange={(e) => setField("gender", e.target.value)}
+                  >
+                    <option value="">{t("selectPlaceholder")}</option>
+                    {GENDER_OPTIONS.map((g) => (
+                      <option key={g} value={g}>{tOptions(`gender.${g}`)}</option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="editReligion">{tProfile("religion")}</Label>
+                  <Select
+                    id="editReligion"
+                    className="mt-1.5"
+                    value={form.religion || ""}
+                    onChange={(e) => setField("religion", e.target.value)}
+                  >
+                    <option value="">{t("selectPlaceholder")}</option>
+                    {RELIGION_OPTIONS.map((r) => (
+                      <option key={r} value={r}>{tOptions(`religion.${r}`)}</option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="editMarital">{tProfile("maritalStatus")}</Label>
+                  <Select
+                    id="editMarital"
+                    className="mt-1.5"
+                    value={form.maritalStatus || ""}
+                    onChange={(e) => setField("maritalStatus", e.target.value)}
+                  >
+                    <option value="">{t("selectPlaceholder")}</option>
+                    {MARITAL_STATUS_OPTIONS.map((s) => (
+                      <option key={s} value={s}>{tOptions(`maritalStatus.${s}`)}</option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="editOrgPosition">{tProfile("orgPosition")}</Label>
+                  <Input
+                    id="editOrgPosition"
+                    className="mt-1.5"
+                    value={form.orgPosition || ""}
+                    onChange={(e) => setField("orgPosition", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="editProfession">{tProfile("profession")}</Label>
+                  <Input
+                    id="editProfession"
+                    className="mt-1.5"
+                    value={form.profession || ""}
+                    onChange={(e) => setField("profession", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="editEducation">{tProfile("education")}</Label>
+                  <Input
+                    id="editEducation"
+                    className="mt-1.5"
+                    value={form.education || ""}
+                    onChange={(e) => setField("education", e.target.value)}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Label htmlFor="editPresentAddress">{tProfile("presentAddress")}</Label>
+                  <Textarea
+                    id="editPresentAddress"
+                    rows={2}
+                    className="mt-1.5"
+                    value={form.presentAddress || ""}
+                    onChange={(e) => setField("presentAddress", e.target.value)}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Label htmlFor="editPermanentAddress">{tProfile("permanentAddress")}</Label>
+                  <Textarea
+                    id="editPermanentAddress"
+                    rows={2}
+                    className="mt-1.5"
+                    value={form.permanentAddress || ""}
+                    onChange={(e) => setField("permanentAddress", e.target.value)}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Label htmlFor="editBio">{tProfile("bio")}</Label>
+                  <Textarea
+                    id="editBio"
+                    rows={3}
+                    className="mt-1.5"
+                    value={form.bio || ""}
+                    onChange={(e) => setField("bio", e.target.value)}
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setForm({ ...selected });
+                    setEditing(false);
+                  }}
+                  disabled={updateProfileMut.isPending}
+                >
+                  {t("backBtn")}
+                </Button>
+                <Button
+                  onClick={() =>
+                    updateProfileMut.mutate({ id: selected._id, data: form })
+                  }
+                  disabled={updateProfileMut.isPending}
+                >
+                  {updateProfileMut.isPending ? t("savingEditBtn") : t("saveEditBtn")}
+                </Button>
+              </DialogFooter>
             </div>
           )}
         </DialogContent>

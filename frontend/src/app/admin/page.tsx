@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -7,6 +8,7 @@ import {
   FileText,
   Clock,
   MessageSquare,
+  Bell,
 } from "lucide-react";
 import {
   BarChart,
@@ -61,6 +63,21 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6">
+      {/* প্রোফাইল পরিবর্তনের নোটিফিকেশন */}
+      {!isLoading && (d?.profileChanges ?? 0) > 0 && (
+        <Link
+          href="/admin/profile-changes"
+          className="flex items-center gap-3 rounded-2xl border border-accent/40 bg-accent/5 p-4 text-sm font-medium text-accent transition-colors hover:bg-accent/10"
+        >
+          <Bell className="h-5 w-5 shrink-0" />
+          <span>
+            {t("profileChangeNotice", {
+              count: formatNumber(d?.profileChanges ?? 0, locale),
+            })}
+          </span>
+        </Link>
+      )}
+
       {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {isLoading

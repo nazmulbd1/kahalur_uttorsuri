@@ -486,8 +486,16 @@
       "personalInfo": "ব্যক্তিগত তথ্য",
       "updateInfoDesc": "আপনার তথ্য আপডেট করুন",
       "name": "পূর্ণ নাম",
+      "fatherName": "পিতার নাম",
       "email": "ইমেইল",
       "phone": "ফোন নম্বর",
+      "dateOfBirth": "জন্ম তারিখ",
+      "bloodGroup": "রক্তের গ্রুপ",
+      "gender": "লিঙ্গ",
+      "religion": "ধর্ম",
+      "maritalStatus": "বৈবাহিক অবস্থা",
+      "orgPosition": "সংগঠনে পদবি",
+      "selectPlaceholder": "নির্বাচন করুন...",
       "profession": "পেশা",
       "education": "শিক্ষাগত যোগ্যতা",
       "presentAddress": "বর্তমান ঠিকানা",
@@ -765,6 +773,7 @@
       "members": "সদস্য",
       "moderators": "মডারেটর",
       "deletionRequests": "ডিলিট অনুরোধ",
+      "profileChanges": "প্রোফাইল পরিবর্তন",
       "auditLogs": "অডিট লগ",
       "posts": "পোস্ট",
       "categories": "ক্যাটাগরি",
@@ -784,7 +793,8 @@
       "monthlyPosts": "মাসওয়ারি পোস্ট",
       "memberGrowth": "সদস্য বৃদ্ধি",
       "postsLabel": "পোস্ট",
-      "membersLabel": "সদস্য"
+      "membersLabel": "সদস্য",
+      "profileChangeNotice": "শেষ দেখার পর {count}টি প্রোফাইল পরিবর্তন হয়েছে। দেখতে ক্লিক করুন।"
     },
     "applications": {
       "searchLabel": "সার্চ",
@@ -837,6 +847,14 @@
       "deleteTitle": "ডিলিট",
       "modalTitle": "সদস্যের তথ্য",
       "deleteBtn": "সদস্য মুছুন",
+      "editBtn": "প্রোফাইল সম্পাদনা",
+      "editTitle": "সদস্যের প্রোফাইল সম্পাদনা",
+      "selectPlaceholder": "নির্বাচন করুন...",
+      "saveEditBtn": "পরিবর্তন সেভ করুন",
+      "savingEditBtn": "সেভ হচ্ছে...",
+      "backBtn": "ফিরে যান",
+      "editSuccessToast": "সদস্যের প্রোফাইল আপডেট হয়েছে",
+      "editFailedToast": "সদস্যের প্রোফাইল আপডেট করা যায়নি",
       "statusUpdatedToast": "সদস্যের স্ট্যাটাস আপডেট হয়েছে",
       "deletedToast": "সদস্য মুছে ফেলা হয়েছে",
       "makeModToast": "মডারেটর নিযুক্ত হয়েছে",
@@ -900,7 +918,8 @@
         "POST_EDITED": "পোস্ট সম্পাদিত",
         "POST_HIDDEN": "পোস্ট লুকানো হয়েছে",
         "POST_UNHIDDEN": "পোস্ট পুনরায় প্রকাশিত",
-        "POST_DELETED": "পোস্ট মুছে ফেলা হয়েছে"
+        "POST_DELETED": "পোস্ট মুছে ফেলা হয়েছে",
+        "PROFILE_UPDATED": "প্রোফাইল আপডেট"
       }
     },
     "moderators": {
@@ -972,8 +991,33 @@
         "POST_EDITED": "পোস্ট সম্পাদিত",
         "POST_HIDDEN": "পোস্ট লুকানো হয়েছে",
         "POST_UNHIDDEN": "পোস্ট পুনরায় প্রকাশিত",
-        "POST_DELETED": "পোস্ট মুছে ফেলা হয়েছে"
+        "POST_DELETED": "পোস্ট মুছে ফেলা হয়েছে",
+        "PROFILE_UPDATED": "প্রোফাইল আপডেট"
       }
+    },
+    "profileChanges": {
+      "metaTitle": "প্রোফাইল পরিবর্তন",
+      "heading": "প্রোফাইল পরিবর্তনের ইতিহাস",
+      "subtitle": "সদস্য ও অ্যাডমিনদের করা সব প্রোফাইল পরিবর্তনের পূর্ণ ইতিহাস",
+      "totalLabel": "মোট পরিবর্তন",
+      "searchPlaceholder": "সদস্যের নাম দিয়ে খুঁজুন...",
+      "colTime": "তারিখ ও সময়",
+      "colMember": "সদস্য",
+      "colActor": "পরিবর্তনকারী",
+      "colSource": "উৎস",
+      "colCount": "ফিল্ড",
+      "empty": "এখনো কোনো প্রোফাইল পরিবর্তন নেই",
+      "byAdmin": "অ্যাডমিন",
+      "byMember": "সদস্য",
+      "fieldCount": "{count}টি ফিল্ড",
+      "prevLabel": "আগের মান",
+      "newLabel": "নতুন মান",
+      "emptyValue": "—",
+      "prev": "পূর্ববর্তী",
+      "next": "পরবর্তী",
+      "pageInfo": "পৃষ্ঠা {page} / {total}",
+      "toastTitle": "প্রোফাইল আপডেট",
+      "toastBody": "{name} এর প্রোফাইল আপডেট হয়েছে ({count}টি ফিল্ড)"
     },
     "posts": {
       "newMetaTitle": "নতুন পোস্ট",

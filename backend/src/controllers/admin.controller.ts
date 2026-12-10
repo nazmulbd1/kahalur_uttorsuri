@@ -7,12 +7,19 @@ import { SiteSettings } from "../models/SiteSettings";
 import { AuditLog } from "../models/AuditLog";
 import { disconnectRemovedUser } from "../services/chat.service";
 import { permanentlyDeleteUser } from "../services/accountDeletion.service";
+import {
+  applyProfileFields,
+  diffProfile,
+  recordProfileChanges,
+  snapshotProfile,
+} from "../services/profileChange.service";
 import { sendApprovedEmail, sendRejectedEmail } from "../services/email";
 import { DEFAULT_LOCALE, getMessages, type SupportedLocale } from "../locales";
 import { AppError } from "../utils/AppError";
 import { sendSuccess } from "../utils/apiResponse";
 import { catchAsync } from "../utils/catchAsync";
 import { buildPaginationMeta, parsePagination } from "../utils/pagination";
+import { normalizeBdPhone } from "../validators/auth.validator";
 import { serializeApplication, serializeUser } from "../utils/serializers";
 
 const EN_MONTHS = [
@@ -70,6 +77,7 @@ export const getDashboard = catchAsync(async (req: Request, res: Response) => {
     pendingApplications,
     chatMembers,
     deletionRequests,
+    profileChanges,
     settings,
   ] = await Promise.all([
     Post.countDocuments({ status: "published" }),
@@ -87,6 +95,11 @@ export const getDashboard = catchAsync(async (req: Request, res: Response) => {
     User.countDocuments({
       status: "deletion_requested",
       isPlaceholder: { $ne: true },
+    }),
+    AuditLog.countDocuments({
+      action: "PROFILE_UPDATED",
+      actor: { $ne: req.user!._id },
+      createdAt: { $gt: (req.user as any).profileChangesViewedAt || new Date(0) },
     }),
     SiteSettings.findOne({ key: "default" }).lean(),
   ]);
@@ -157,6 +170,7 @@ export const getDashboard = catchAsync(async (req: Request, res: Response) => {
       pendingApplications,
       chatMembers,
       deletionRequests,
+      profileChanges,
       monthlyPosts,
       monthlyMembers,
     },
@@ -440,6 +454,106 @@ export const getAuditLogs = catchAsync(async (req: Request, res: Response) => {
     buildPaginationMeta(page, limit, total)
   );
 });
+
+/** সদস্যদের প্রোফাইল পরিবর্তনের ইতিহাস (field-wise diff সহ) */
+export const getProfileChanges = catchAsync(
+  async (req: Request, res: Response) => {
+    const m = getMessages(req.locale || DEFAULT_LOCALE);
+    const { page, limit, skip } = parsePagination(req.query, 20, 100);
+    const { search } = req.query;
+
+    const filter: Record<string, unknown> = { action: "PROFILE_UPDATED" };
+    if (search && typeof search === "string" && search.trim()) {
+      const regex = new RegExp(
+        search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        "i"
+      );
+      filter["targetUser.name"] = regex;
+    }
+
+    const [logs, total] = await Promise.all([
+      AuditLog.find(filter)
+        .populate("actor", "name role")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      AuditLog.countDocuments(filter),
+    ]);
+
+    return sendSuccess(
+      res,
+      logs,
+      m.common.success,
+      200,
+      buildPaginationMeta(page, limit, total)
+    );
+  }
+);
+
+/** প্রোফাইল-পরিবর্তন পেজ খোলার সময় admin-এর unread count রিসেট করে */
+export const markProfileChangesViewed = catchAsync(
+  async (req: Request, res: Response) => {
+    const m = getMessages(req.locale || DEFAULT_LOCALE);
+    await User.findByIdAndUpdate(req.user!._id, {
+      profileChangesViewedAt: new Date(),
+    });
+    return sendSuccess(res, null, m.common.success);
+  }
+);
+
+/** Admin কর্তৃক কোনো সদস্যের প্রোফাইল সম্পাদনা (actor = admin হিসেবে ইতিহাসে লিপিবদ্ধ) */
+export const updateMemberProfile = catchAsync(
+  async (req: Request, res: Response) => {
+    const m = getMessages(req.locale || DEFAULT_LOCALE);
+    const target = await User.findById(req.params.id);
+    if (!target || target.isPlaceholder) {
+      throw new AppError(m.admin.memberNotFound, 404, "MEMBER_NOT_FOUND");
+    }
+
+    const before = snapshotProfile(target);
+    const { email, phone } = req.body;
+
+    if (email && email.toLowerCase() !== target.email) {
+      const dup = await User.findOne({
+        email: email.toLowerCase(),
+        _id: { $ne: target._id },
+      });
+      if (dup) {
+        throw new AppError(m.auth.profileEmailInUse, 409, "DUPLICATE_EMAIL");
+      }
+      target.email = email.toLowerCase();
+    }
+
+    if (phone) {
+      const normalized = normalizeBdPhone(phone);
+      if (normalized !== target.phone) {
+        const dup = await User.findOne({
+          phone: normalized,
+          _id: { $ne: target._id },
+        });
+        if (dup) {
+          throw new AppError(m.auth.profilePhoneInUse, 409, "DUPLICATE_PHONE");
+        }
+        target.phone = normalized;
+      }
+    }
+
+    applyProfileFields(target, req.body);
+    await target.save();
+
+    const changes = diffProfile(before, snapshotProfile(target));
+    await recordProfileChanges({
+      targetUserId: String(target._id),
+      targetName: target.name,
+      actorId: String(req.user!._id),
+      actorIsAdmin: true,
+      changes,
+    });
+
+    return sendSuccess(res, serializeUser(target), m.auth.profileUpdated);
+  }
+);
 
 export const makeModerator = catchAsync(async (req: Request, res: Response) => {
   const m = getMessages(req.locale || DEFAULT_LOCALE);

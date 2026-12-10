@@ -62,6 +62,7 @@ export interface IUser extends Document {
   resetOtpWindowStart?: Date;
   refreshTokenHash?: string;
   prevRefreshTokenHash?: string;
+  profileChangesViewedAt?: Date;
   lastSeen?: Date;
   lastActiveAt?: Date;
   createdAt: Date;
@@ -151,6 +152,7 @@ const userSchema = new Schema<IUser>(
     resetOtpWindowStart: { type: Date },
     refreshTokenHash: { type: String, select: false },
     prevRefreshTokenHash: { type: String, select: false },
+    profileChangesViewedAt: { type: Date },
     lastSeen: { type: Date },
     lastActiveAt: { type: Date },
   },

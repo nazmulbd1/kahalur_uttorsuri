@@ -37,10 +37,13 @@ router.patch("/members/:id/restore-deletion", adminCtrl.restoreMemberDeletion);
 router.delete("/members/:id", adminCtrl.deleteMember);
 router.patch("/members/:id/make-moderator", adminCtrl.makeModerator);
 router.patch("/members/:id/remove-moderator", adminCtrl.removeModerator);
+router.patch("/members/:id/profile", adminCtrl.updateMemberProfile);
 
 // Deletion requests & Audit logs
 router.get("/deletion-requests", adminCtrl.getDeletionRequests);
 router.get("/audit-logs", adminCtrl.getAuditLogs);
+router.get("/profile-changes", adminCtrl.getProfileChanges);
+router.post("/profile-changes/seen", adminCtrl.markProfileChangesViewed);
 
 // Site Settings & Stats
 router.patch(

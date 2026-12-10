@@ -9,7 +9,8 @@ export type AuditAction =
   | "POST_EDITED"
   | "POST_HIDDEN"
   | "POST_UNHIDDEN"
-  | "POST_DELETED";
+  | "POST_DELETED"
+  | "PROFILE_UPDATED";
 
 export interface IAuditLog extends Document {
   action: AuditAction;
@@ -42,6 +43,7 @@ const auditLogSchema = new Schema<IAuditLog>(
         "POST_HIDDEN",
         "POST_UNHIDDEN",
         "POST_DELETED",
+        "PROFILE_UPDATED",
       ],
     },
     actor: {

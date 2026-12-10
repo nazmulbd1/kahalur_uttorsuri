@@ -3,6 +3,7 @@ import app from "./app";
 import { connectDatabase, disconnectDatabase } from "./config/db";
 import { env } from "./config/env";
 import { initChatSocket } from "./sockets/chat.socket";
+import { initNotificationSocket } from "./sockets/notification.socket";
 import { sendPendingDeletionRemindersIfDue } from "./services/accountDeletion.service";
 
 let server: http.Server | null = null;
@@ -11,7 +12,8 @@ async function bootstrap() {
   await connectDatabase();
 
   server = http.createServer(app);
-  initChatSocket(server);
+  const io = initChatSocket(server);
+  initNotificationSocket(io);
 
   // কনফিগারযোগ্য রিমাইন্ডার: দিনে একবার পেন্ডিং ডিলিট অনুরোধ পরীক্ষা (অটো-ডিলিট ছাড়া)
   const ONE_DAY_MS = 24 * 60 * 60 * 1000;

@@ -486,8 +486,16 @@
       "personalInfo": "Personal Information",
       "updateInfoDesc": "Update your profile details",
       "name": "Full Name",
+      "fatherName": "Father's Name",
       "email": "Email",
       "phone": "Mobile Number",
+      "dateOfBirth": "Date of Birth",
+      "bloodGroup": "Blood Group",
+      "gender": "Gender",
+      "religion": "Religion",
+      "maritalStatus": "Marital Status",
+      "orgPosition": "Position in Organization",
+      "selectPlaceholder": "Select...",
       "profession": "Profession",
       "education": "Education",
       "presentAddress": "Present Address",
@@ -765,6 +773,7 @@
       "members": "Members",
       "moderators": "Moderators",
       "deletionRequests": "Deletion Requests",
+      "profileChanges": "Profile Changes",
       "auditLogs": "Audit Logs",
       "posts": "Posts",
       "categories": "Categories",
@@ -784,7 +793,8 @@
       "monthlyPosts": "Monthly Posts",
       "memberGrowth": "Member Growth",
       "postsLabel": "Posts",
-      "membersLabel": "Members"
+      "membersLabel": "Members",
+      "profileChangeNotice": "{count} profile changes since your last visit. Click to review."
     },
     "applications": {
       "searchLabel": "Search",
@@ -837,6 +847,14 @@
       "deleteTitle": "Delete",
       "modalTitle": "Member Information",
       "deleteBtn": "Delete Member",
+      "editBtn": "Edit Profile",
+      "editTitle": "Edit Member Profile",
+      "selectPlaceholder": "Select...",
+      "saveEditBtn": "Save Changes",
+      "savingEditBtn": "Saving...",
+      "backBtn": "Back",
+      "editSuccessToast": "Member profile updated",
+      "editFailedToast": "Failed to update member profile",
       "statusUpdatedToast": "Member status updated",
       "deletedToast": "Member deleted",
       "makeModToast": "Promoted to moderator",
@@ -900,7 +918,8 @@
         "POST_EDITED": "Post Edited",
         "POST_HIDDEN": "Post Hidden",
         "POST_UNHIDDEN": "Post Unhidden",
-        "POST_DELETED": "Post Deleted"
+        "POST_DELETED": "Post Deleted",
+        "PROFILE_UPDATED": "Profile Updated"
       }
     },
     "moderators": {
@@ -972,8 +991,33 @@
         "POST_EDITED": "Post Edited",
         "POST_HIDDEN": "Post Hidden",
         "POST_UNHIDDEN": "Post Unhidden",
-        "POST_DELETED": "Post Deleted"
+        "POST_DELETED": "Post Deleted",
+        "PROFILE_UPDATED": "Profile Updated"
       }
+    },
+    "profileChanges": {
+      "metaTitle": "Profile Changes",
+      "heading": "Profile Changes",
+      "subtitle": "Full history of profile edits made by members and admins",
+      "totalLabel": "Total Changes",
+      "searchPlaceholder": "Search by member name...",
+      "colTime": "Date & Time",
+      "colMember": "Member",
+      "colActor": "Changed By",
+      "colSource": "Source",
+      "colCount": "Fields",
+      "empty": "No profile changes recorded yet",
+      "byAdmin": "Admin",
+      "byMember": "Member",
+      "fieldCount": "{count} fields",
+      "prevLabel": "Previous",
+      "newLabel": "New",
+      "emptyValue": "—",
+      "prev": "Previous",
+      "next": "Next",
+      "pageInfo": "Page {page} of {total}",
+      "toastTitle": "Profile updated",
+      "toastBody": "{name}'s profile was updated ({count} fields)"
     },
     "posts": {
       "newMetaTitle": "New Post",

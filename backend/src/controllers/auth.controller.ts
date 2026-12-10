@@ -19,6 +19,12 @@ import {
 } from "../services/token.service";
 import { deleteImage, uploadImage } from "../services/upload.service";
 import { disconnectRemovedUser } from "../services/chat.service";
+import {
+  applyProfileFields,
+  diffProfile,
+  recordProfileChanges,
+  snapshotProfile,
+} from "../services/profileChange.service";
 import { sendDeletionRequestedEmail, sendOtpEmail, sendPasswordResetOtpEmail } from "../services/email";
 import { DEFAULT_LOCALE, getMessages } from "../locales";
 import { AppError } from "../utils/AppError";
@@ -783,25 +789,9 @@ export const updateProfile = catchAsync(async (req: Request, res: Response) => {
     throw new AppError(m.auth.userNotFound, 404, "USER_NOT_FOUND");
   }
 
-  const {
-    name,
-    email,
-    phone,
-    fatherName,
-    dateOfBirth,
-    bloodGroup,
-    gender,
-    religion,
-    maritalStatus,
-    orgPosition,
-    profession,
-    occupation,
-    education,
-    presentAddress,
-    permanentAddress,
-    bio,
-    preferredLang,
-  } = req.body;
+  const before = snapshotProfile(user);
+
+  const { email, phone, preferredLang } = req.body;
 
   if (email && email.toLowerCase() !== user.email) {
     const dup = await User.findOne({
@@ -824,21 +814,8 @@ export const updateProfile = catchAsync(async (req: Request, res: Response) => {
     }
   }
 
-  if (name !== undefined) user.name = name;
-  if (fatherName !== undefined) user.fatherName = fatherName;
-  if (dateOfBirth !== undefined) user.dateOfBirth = dateOfBirth;
-  if (bloodGroup !== undefined) user.bloodGroup = bloodGroup;
-  if (gender !== undefined) user.gender = gender;
-  if (religion !== undefined) user.religion = religion;
-  if (maritalStatus !== undefined) user.maritalStatus = maritalStatus;
-  if (orgPosition !== undefined) user.orgPosition = orgPosition;
-  if (occupation !== undefined || profession !== undefined) {
-    user.occupation = occupation ?? profession;
-  }
-  if (education !== undefined) user.education = education;
-  if (presentAddress !== undefined) user.presentAddress = presentAddress;
-  if (permanentAddress !== undefined) user.permanentAddress = permanentAddress;
-  if (bio !== undefined) user.bio = bio;
+  applyProfileFields(user, req.body);
+
   if (preferredLang === "en" || preferredLang === "bn") {
     user.preferredLang = preferredLang;
   }
@@ -852,6 +829,16 @@ export const updateProfile = catchAsync(async (req: Request, res: Response) => {
   }
 
   await user.save();
+
+  const changes = diffProfile(before, snapshotProfile(user));
+  await recordProfileChanges({
+    targetUserId: String(user._id),
+    targetName: user.name,
+    actorId: String(req.user!._id),
+    actorIsAdmin: req.user!.role === "admin",
+    changes,
+  });
+
   return sendSuccess(res, serializeUser(user), m.auth.profileUpdated);
 });
 

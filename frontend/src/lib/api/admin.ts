@@ -9,6 +9,7 @@ import type {
   SiteSettings,
   Stats,
   AuditLogItem,
+  ProfileChangeItem,
 } from "@/types";
 import {
   mockApplications,
@@ -272,6 +273,58 @@ export async function getAuditLogs(
   return payload;
 }
 
+/* ============ প্রোফাইল পরিবর্তনের ইতিহাস ============ */
+export async function getProfileChanges(
+  page = 1,
+  limit = 20,
+  search?: string
+): Promise<ApiResponse<{ items: ProfileChangeItem[]; meta: any }>> {
+  if (USE_MOCK) {
+    return successResponse({
+      items: [],
+      meta: { page, limit, total: 0, totalPages: 1 },
+    });
+  }
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (search) params.set("search", search);
+  const res = await apiClient.get(`/admin/profile-changes?${params.toString()}`);
+  const payload = res.data;
+  if (payload && Array.isArray(payload.data)) {
+    return {
+      ...payload,
+      data: {
+        items: payload.data,
+        meta: payload.meta || {
+          page,
+          limit,
+          total: payload.data.length,
+          totalPages: 1,
+        },
+      },
+    };
+  }
+  return payload;
+}
+
+export async function markProfileChangesViewed(): Promise<ApiResponse> {
+  if (USE_MOCK) return successResponse(null);
+  const res = await apiClient.post("/admin/profile-changes/seen");
+  return res.data;
+}
+
+export async function updateMemberProfile(
+  id: string,
+  data: Partial<User>
+): Promise<ApiResponse<User>> {
+  if (USE_MOCK) {
+    const m = mockMembers.find((u) => u._id === id);
+    if (m) Object.assign(m, data);
+    return successResponse(m as User, "প্রোফাইল আপডেট হয়েছে");
+  }
+  const res = await apiClient.patch(`/admin/members/${id}/profile`, data);
+  return res.data;
+}
+
 /* ============ মডারেটর ============ */
 export async function makeModerator(id: string): Promise<ApiResponse> {
   if (USE_MOCK) {
@@ -302,6 +355,7 @@ export async function getDashboard(): Promise<ApiResponse<DashboardData>> {
       pendingApplications: mockApplications.filter((a) => a.status === "pending").length,
       chatMembers: mockChatMembers.filter((cm) => cm.user.chatAccess === "approved").length,
       deletionRequests: mockMembers.filter((m) => m.status === "deletion_requested").length,
+      profileChanges: 0,
     });
   }
   const res = await apiClient.get("/admin/dashboard");

@@ -43,6 +43,7 @@ export default function AuditLogsPage() {
       "POST_HIDDEN",
       "POST_UNHIDDEN",
       "POST_DELETED",
+      "PROFILE_UPDATED",
     ];
     return known.includes(action) ? t(`actions.${action}` as any) : action;
   };

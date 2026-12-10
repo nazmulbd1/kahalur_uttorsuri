@@ -19,8 +19,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import {
+  GENDER_OPTIONS,
+  MARITAL_STATUS_OPTIONS,
+  RELIGION_OPTIONS,
+} from "@/lib/constants/profile-options";
 import {
   Dialog,
   DialogContent,
@@ -35,6 +41,8 @@ import { Badge } from "@/components/ui/badge";
 import { toEnDigits } from "@/lib/utils/format";
 import { toast } from "sonner";
 
+const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+
 export default function ProfilePage() {
   return (
     <AuthGuard>
@@ -47,6 +55,7 @@ function ProfileContent() {
   const t = useTranslations("auth.profile");
   const tRoles = useTranslations("common.roles");
   const tCommon = useTranslations("common");
+  const tOptions = useTranslations("common.profileOptions");
   const router = useRouter();
   const { user, setUser } = useAuthStore();
   const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null);
@@ -66,6 +75,13 @@ function ProfileContent() {
           .string()
           .transform((val) => toEnDigits(val))
           .refine((val) => val.length >= 10, t("validation.phoneMin")),
+        fatherName: z.string().optional(),
+        dateOfBirth: z.string().optional(),
+        bloodGroup: z.string().optional(),
+        gender: z.string().optional(),
+        religion: z.string().optional(),
+        maritalStatus: z.string().optional(),
+        orgPosition: z.string().optional(),
         profession: z.string().optional(),
         education: z.string().optional(),
         presentAddress: z.string().optional(),
@@ -110,6 +126,13 @@ function ProfileContent() {
       name: user?.name || "",
       email: user?.email || "",
       phone: user?.phone || "",
+      fatherName: user?.fatherName || "",
+      dateOfBirth: user?.dateOfBirth || "",
+      bloodGroup: user?.bloodGroup || "",
+      gender: user?.gender || "",
+      religion: user?.religion || "",
+      maritalStatus: user?.maritalStatus || "",
+      orgPosition: user?.orgPosition || "",
       profession: user?.profession || "",
       education: user?.education || "",
       presentAddress: user?.presentAddress || "",
@@ -258,12 +281,16 @@ function ProfileContent() {
                     {profileErrors.name && <p className="mt-1 text-xs text-accent">{profileErrors.name.message}</p>}
                   </div>
                   <div>
+                    <Label htmlFor="fatherName">{t("fatherName")}</Label>
+                    <Input id="fatherName" className="mt-1.5" {...regProfile("fatherName")} />
+                  </div>
+                </div>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div>
                     <Label htmlFor="email">{t("email")}</Label>
                     <Input id="email" type="email" className="mt-1.5" {...regProfile("email")} />
                     {profileErrors.email && <p className="mt-1 text-xs text-accent">{profileErrors.email.message}</p>}
                   </div>
-                </div>
-                <div className="grid gap-5 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="phone">{t("phone")}</Label>
                     <Input
@@ -280,24 +307,74 @@ function ProfileContent() {
                     />
                     {profileErrors.phone && <p className="mt-1 text-xs text-accent">{profileErrors.phone.message}</p>}
                   </div>
+                </div>
+                <div className="grid gap-5 sm:grid-cols-2">
                   <div>
-                    <Label htmlFor="profession">{t("profession")}</Label>
-                    <Input id="profession" className="mt-1.5" {...regProfile("profession")} />
+                    <Label htmlFor="dateOfBirth">{t("dateOfBirth")}</Label>
+                    <Input id="dateOfBirth" type="date" className="mt-1.5" {...regProfile("dateOfBirth")} />
+                  </div>
+                  <div>
+                    <Label htmlFor="bloodGroup">{t("bloodGroup")}</Label>
+                    <Select id="bloodGroup" className="mt-1.5" {...regProfile("bloodGroup")}>
+                      <option value="">{t("selectPlaceholder")}</option>
+                      {bloodGroups.map((g) => (
+                        <option key={g} value={g}>{g}</option>
+                      ))}
+                    </Select>
                   </div>
                 </div>
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
+                    <Label htmlFor="gender">{t("gender")}</Label>
+                    <Select id="gender" className="mt-1.5" {...regProfile("gender")}>
+                      <option value="">{t("selectPlaceholder")}</option>
+                      {GENDER_OPTIONS.map((g) => (
+                        <option key={g} value={g}>{tOptions(`gender.${g}`)}</option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="religion">{t("religion")}</Label>
+                    <Select id="religion" className="mt-1.5" {...regProfile("religion")}>
+                      <option value="">{t("selectPlaceholder")}</option>
+                      {RELIGION_OPTIONS.map((r) => (
+                        <option key={r} value={r}>{tOptions(`religion.${r}`)}</option>
+                      ))}
+                    </Select>
+                  </div>
+                </div>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="maritalStatus">{t("maritalStatus")}</Label>
+                    <Select id="maritalStatus" className="mt-1.5" {...regProfile("maritalStatus")}>
+                      <option value="">{t("selectPlaceholder")}</option>
+                      {MARITAL_STATUS_OPTIONS.map((m) => (
+                        <option key={m} value={m}>{tOptions(`maritalStatus.${m}`)}</option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="orgPosition">{t("orgPosition")}</Label>
+                    <Input id="orgPosition" className="mt-1.5" {...regProfile("orgPosition")} />
+                  </div>
+                </div>
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="profession">{t("profession")}</Label>
+                    <Input id="profession" className="mt-1.5" {...regProfile("profession")} />
+                  </div>
+                  <div>
                     <Label htmlFor="education">{t("education")}</Label>
                     <Input id="education" className="mt-1.5" {...regProfile("education")} />
                   </div>
-                  <div>
-                    <Label htmlFor="presentAddress">{t("presentAddress")}</Label>
-                    <Input id="presentAddress" className="mt-1.5" {...regProfile("presentAddress")} />
-                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="presentAddress">{t("presentAddress")}</Label>
+                  <Textarea id="presentAddress" rows={2} className="mt-1.5" {...regProfile("presentAddress")} />
                 </div>
                 <div>
                   <Label htmlFor="permanentAddress">{t("permanentAddress")}</Label>
-                  <Input id="permanentAddress" className="mt-1.5" {...regProfile("permanentAddress")} />
+                  <Textarea id="permanentAddress" rows={2} className="mt-1.5" {...regProfile("permanentAddress")} />
                 </div>
                 <div>
                   <Label htmlFor="bio">{t("bio")}</Label>

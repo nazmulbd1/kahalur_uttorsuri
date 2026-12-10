@@ -4,8 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { io } from "socket.io-client";
 import {
   LayoutDashboard,
   FileText,
@@ -20,11 +21,15 @@ import {
   ShieldAlert,
   ExternalLink,
   UserX,
+  UserCog,
   ClipboardList,
 } from "lucide-react";
 import { useAuthStore } from "@/lib/store/auth";
 import { getDashboard } from "@/lib/api/admin";
 import { getChatRequests } from "@/lib/api/chat";
+import { getSocketToken } from "@/lib/api/auth";
+import { USE_MOCK } from "@/lib/api/axios";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetClose } from "@/components/ui/sheet";
 import { Avatar } from "@/components/ui/avatar";
@@ -41,6 +46,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuthStore();
   const [open, setOpen] = React.useState(false);
   const isAdmin = user?.role === "admin";
+  const isStaff = user?.role === "admin" || user?.role === "moderator";
+  const queryClient = useQueryClient();
 
   const { data: dashData } = useQuery({
     queryKey: ["admin-dashboard"],
@@ -58,6 +65,43 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const deletionRequestsCount = dashData?.data?.deletionRequests ?? 0;
   const chatRequestsCount = chatReqData?.data?.length ?? 0;
+  const profileChangesCount = dashData?.data?.profileChanges ?? 0;
+
+  // সদস্যরা প্রোফাইল পরিবর্তন করলে স্টাফরা লাইভ নোটিফিকেশন পায় (/notifications namespace)
+  React.useEffect(() => {
+    if (!isStaff || USE_MOCK) return;
+
+    const socket = io(`${process.env.NEXT_PUBLIC_SOCKET_URL || ""}/notifications`, {
+      withCredentials: true,
+      transports: ["polling", "websocket"],
+      auth: (cb) => {
+        getSocketToken()
+          .then((res) => cb({ token: res.data?.token }))
+          .catch(() => cb({}));
+      },
+    });
+
+    socket.on(
+      "profile:updated",
+      (payload: { actorId?: string; targetName?: string; changes?: unknown[] }) => {
+        // নিজের করা পরিবর্তনের জন্য নিজে নোটিফিকেশন পাবে না
+        if (payload?.actorId && payload.actorId === user?._id) return;
+        toast.info(t("profileChanges.toastTitle"), {
+          description: t("profileChanges.toastBody", {
+            name: payload?.targetName || "",
+            count: payload?.changes?.length ?? 0,
+          }),
+        });
+        queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
+        queryClient.invalidateQueries({ queryKey: ["admin-profile-changes"] });
+        queryClient.invalidateQueries({ queryKey: ["admin-audit-logs"] });
+      }
+    );
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [isStaff, user?._id, t, queryClient]);
 
   const navItems: {
     href: string;
@@ -76,6 +120,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       icon: UserX,
       adminOnly: true,
       badgeCount: deletionRequestsCount,
+    },
+    {
+      href: "/admin/profile-changes",
+      label: t("nav.profileChanges"),
+      icon: UserCog,
+      adminOnly: true,
+      badgeCount: profileChangesCount,
     },
     { href: "/admin/posts", label: t("nav.posts"), icon: FileText, adminOnly: false },
     { href: "/admin/categories", label: t("nav.categories"), icon: Tag, adminOnly: true },
@@ -166,18 +217,24 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
       <div className="border-t border-border p-3">
         <div className="flex items-center gap-3 rounded-xl p-2">
-          <Avatar
-            src={user?.avatar}
-            alt={user?.name}
-            fallback={user?.name?.charAt(0) || "U"}
-            className="h-9 w-9"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{user?.name}</p>
-            <p className="text-xs text-muted-foreground">
-              {user?.role === "admin" ? tCommon("roles.admin") : tCommon("roles.moderator")}
-            </p>
-          </div>
+          <Link
+            href="/profile"
+            title={tNav("profile")}
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl transition-colors hover:bg-muted"
+          >
+            <Avatar
+              src={user?.avatar}
+              alt={user?.name}
+              fallback={user?.name?.charAt(0) || "U"}
+              className="h-9 w-9"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{user?.name}</p>
+              <p className="text-xs text-muted-foreground">
+                {user?.role === "admin" ? tCommon("roles.admin") : tCommon("roles.moderator")}
+              </p>
+            </div>
+          </Link>
           <Button
             variant="ghost"
             size="icon"
