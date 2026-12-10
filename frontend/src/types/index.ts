@@ -91,6 +91,15 @@ export interface SeenUserBrief {
   avatar?: string;
 }
 
+export interface ChatReplyPreview {
+  _id: string;
+  text: string;
+  hasImages?: boolean;
+  isUnsent?: boolean;
+  senderId?: string;
+  senderName?: string;
+}
+
 export interface ChatMessage {
   _id: string;
   sender: User | string;
@@ -99,6 +108,9 @@ export interface ChatMessage {
   isUnsent?: boolean;
   isDeleted?: boolean;
   unsentFirstName?: string;
+  replyTo?: ChatReplyPreview | null;
+  editedAt?: string | null;
+  isEdited?: boolean;
   seenCount?: number;
   seenBy?: SeenUserBrief[];
   reactionSummary?: Partial<Record<ReactionType, number>>;

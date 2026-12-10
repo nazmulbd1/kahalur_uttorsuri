@@ -250,7 +250,8 @@
     "heroTitleLine1": "একসাথে কাজ করি,",
     "heroTitleHighlight": "কাহালুকে সাজাই",
     "heroSubtitleFallback": "আমরা কাহালুর উত্তরসূরী - কাহালু উপজেলার মানুষের কল্যাণে নিবেদিত একটি অরাজনৈতিক স্বেচ্ছাসেবী সংগঠন। মাদ্রাসা, এতিমখানা, গরীব ও বিপদগ্রস্ত মানুষের জন্য কাজ করি।",
-    "joinCta": "সদস্য হোন",
+    "joinCta": "যোগ দিন",
+    "loginCta": "লগইন",
     "exploreWork": "আমাদের কাজ দেখুন",
     "stats": {
       "totalPosts": "মোট কাজ",
@@ -766,6 +767,26 @@
       "unsending": "Unsend হচ্ছে...",
       "successToast": "মেসেজটি unsend করা হয়েছে",
       "errorToast": "Unsend করতে ব্যর্থ"
+    },
+    "reply": {
+      "button": "রিপ্লাই",
+      "aria": "মেসেজে রিপ্লাই দিন",
+      "replyingTo": "{name}-কে রিপ্লাই",
+      "cancel": "রিপ্লাই বাতিল",
+      "you": "আপনি",
+      "photo": "ছবি",
+      "messageUnavailable": "মেসেজ পাওয়া যাচ্ছে না"
+    },
+    "edit": {
+      "button": "এডিট",
+      "aria": "মেসেজ এডিট করুন",
+      "editing": "এডিট করছেন",
+      "placeholder": "আপনার মেসেজ এডিট করুন...",
+      "cancel": "এডিট বাতিল",
+      "saveAria": "পরিবর্তন সংরক্ষণ করুন",
+      "successToast": "মেসেজ আপডেট হয়েছে",
+      "errorToast": "মেসেজ আপডেট করা যায়নি",
+      "edited": "এডিট করা হয়েছে"
     }
   },
   "admin": {

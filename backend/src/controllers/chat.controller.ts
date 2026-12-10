@@ -89,6 +89,11 @@ export const getChatMessages = catchAsync(
 
     const docs = await Message.find(filter)
       .populate("sender", "name avatar role status")
+      .populate({
+        path: "replyTo",
+        select: "text images sender isUnsent",
+        populate: { path: "sender", select: "name" },
+      })
       .sort({ createdAt: -1, _id: -1 })
       .limit(limit)
       .lean();
@@ -539,6 +544,43 @@ export const unsendChatMessage = catchAsync(
   }
 );
 
+export const editChatMessage = catchAsync(
+  async (req: Request, res: Response) => {
+    const m = getMessages(req.locale || DEFAULT_LOCALE);
+    const msg = await Message.findById(req.params.id);
+    if (!msg || msg.isRemovedByAdmin) {
+      throw new AppError(m.chat.messageNotFound, 404, "MESSAGE_NOT_FOUND");
+    }
+
+    const isOwner = String(msg.sender) === String(req.user!._id);
+    if (!isOwner) {
+      throw new AppError(m.chat.editOwnOnly, 403, "CHAT_EDIT_FORBIDDEN");
+    }
+    if (msg.isUnsent) {
+      throw new AppError(m.chat.cannotEditUnsent, 400, "CHAT_EDIT_UNSENT");
+    }
+
+    const text = String(req.body.text || "").trim();
+    msg.text = text;
+    msg.editedAt = new Date();
+    await msg.save();
+
+    await msg.populate([
+      { path: "sender", select: "name avatar role status" },
+      {
+        path: "replyTo",
+        select: "text images sender isUnsent",
+        populate: { path: "sender", select: "name" },
+      },
+    ]);
+
+    const serialized = serializeMessage(msg);
+    getIO()?.to(CHAT_ROOM).emit("chat:message-edited", serialized);
+
+    return sendSuccess(res, serialized, m.chat.editSuccess);
+  }
+);
+
 export const getAdminChatRequests = catchAsync(
   async (req: Request, res: Response) => {
     const m = getMessages(req.locale || DEFAULT_LOCALE);
@@ -697,6 +739,11 @@ export const getAdminChatMessages = catchAsync(
     const [messages, total] = await Promise.all([
       Message.find(filter)
         .populate("sender", "name avatar role")
+        .populate({
+          path: "replyTo",
+          select: "text images sender isUnsent",
+          populate: { path: "sender", select: "name" },
+        })
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)

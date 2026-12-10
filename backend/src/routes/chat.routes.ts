@@ -9,6 +9,7 @@ import { uploadImageMiddleware } from "../middlewares/upload.middleware";
 import { validateBody } from "../middlewares/validate.middleware";
 import { reactionLimiter } from "../middlewares/rateLimit.middleware";
 import {
+  createEditChatMessageSchema,
   createMarkChatReadSchema,
   createReactionSchema,
 } from "../validators/chat.validator";
@@ -63,5 +64,13 @@ router.post(
 
 // শুধু নিজের মেসেজ unsend করার এন্ডপয়েন্ট
 router.delete("/messages/:id/unsend", chatCtrl.unsendChatMessage);
+
+// শুধু নিজের মেসেজ এডিট করার এন্ডপয়েন্ট
+router.patch(
+  "/messages/:id",
+  requireChatAccess,
+  validateBody(createEditChatMessageSchema),
+  chatCtrl.editChatMessage
+);
 
 export default router;

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { motion } from "framer-motion";
 import { useLocale, useTranslations } from "next-intl";
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Reply, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import {
   Dialog,
@@ -43,6 +43,9 @@ interface ReactionPickerPopoverProps {
   onSelect: (type: ReactionType) => void;
   canUnsend?: boolean;
   onUnsendClick?: () => void;
+  canEdit?: boolean;
+  onEditClick?: () => void;
+  onReplyClick?: () => void;
   alignRight?: boolean;
 }
 
@@ -51,10 +54,17 @@ export function ReactionPickerPopover({
   onSelect,
   canUnsend,
   onUnsendClick,
+  canEdit,
+  onEditClick,
+  onReplyClick,
   alignRight,
 }: ReactionPickerPopoverProps) {
   const t = useTranslations("chat.reactions");
   const tUnsend = useTranslations("chat.unsend");
+  const tReply = useTranslations("chat.reply");
+  const tEdit = useTranslations("chat.edit");
+
+  const hasActions = Boolean(onReplyClick || (canEdit && onEditClick) || (canUnsend && onUnsendClick));
 
   return (
     <motion.div
@@ -94,20 +104,42 @@ export function ReactionPickerPopover({
           </motion.button>
         );
       })}
+      {hasActions && <span className="mx-0.5 h-5 w-px bg-border sm:h-6" />}
+      {onReplyClick && (
+        <button
+          type="button"
+          onClick={onReplyClick}
+          title={tReply("button")}
+          aria-label={tReply("aria")}
+          className="flex h-8 items-center gap-1 rounded-full px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-10 sm:px-2.5 dark:hover:bg-slate-800"
+        >
+          <Reply className="h-4 w-4" />
+          <span className="hidden sm:inline">{tReply("button")}</span>
+        </button>
+      )}
+      {canEdit && onEditClick && (
+        <button
+          type="button"
+          onClick={onEditClick}
+          title={tEdit("button")}
+          aria-label={tEdit("aria")}
+          className="flex h-8 items-center gap-1 rounded-full px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:h-10 sm:px-2.5 dark:hover:bg-slate-800"
+        >
+          <Pencil className="h-4 w-4" />
+          <span className="hidden sm:inline">{tEdit("button")}</span>
+        </button>
+      )}
       {canUnsend && onUnsendClick && (
-        <>
-          <span className="mx-0.5 h-5 w-px bg-border sm:h-6" />
-          <button
-            type="button"
-            onClick={onUnsendClick}
-            title={tUnsend("button")}
-            aria-label={tUnsend("aria")}
-            className="flex h-8 items-center gap-1 rounded-full px-2 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive sm:h-10 sm:px-2.5"
-          >
-            <Trash2 className="h-4 w-4" />
-            <span className="hidden sm:inline">{tUnsend("button")}</span>
-          </button>
-        </>
+        <button
+          type="button"
+          onClick={onUnsendClick}
+          title={tUnsend("button")}
+          aria-label={tUnsend("aria")}
+          className="flex h-8 items-center gap-1 rounded-full px-2 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive sm:h-10 sm:px-2.5"
+        >
+          <Trash2 className="h-4 w-4" />
+          <span className="hidden sm:inline">{tUnsend("button")}</span>
+        </button>
       )}
     </motion.div>
   );

@@ -57,6 +57,7 @@ interface ChatStoreState {
     senderId?: string,
     senderFirstName?: string
   ) => void;
+  applyMessageEdit: (messageId: string, text: string, editedAt: string) => void;
   removeMessage: (messageId: string) => void;
 
   setPresence: (list: ChatPresenceItem[]) => void;
@@ -177,6 +178,15 @@ export const useChatStore = create<ChatStoreState>((set, get) => ({
   removeMessage: (messageId) =>
     set((s) => ({
       messages: s.messages.filter((m) => m._id !== messageId),
+    })),
+
+  applyMessageEdit: (messageId, text, editedAt) =>
+    set((s) => ({
+      messages: s.messages.map((m) =>
+        m._id === messageId
+          ? { ...m, text, editedAt, isEdited: true }
+          : m
+      ),
     })),
 
   setPresence: (presence) => set({ presence }),

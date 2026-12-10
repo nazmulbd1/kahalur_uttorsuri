@@ -250,7 +250,8 @@
     "heroTitleLine1": "Working Together,",
     "heroTitleHighlight": "Building Kahalu",
     "heroSubtitleFallback": "Kahalur Uttorsuri - A non-political voluntary organization dedicated to the welfare of Kahalu Upazila. Supporting madrasas, orphanages, the poor, and people in distress.",
-    "joinCta": "Become a Member",
+    "joinCta": "Join Us",
+    "loginCta": "Log in",
     "exploreWork": "Explore Our Work",
     "stats": {
       "totalPosts": "Total Projects",
@@ -766,6 +767,26 @@
       "unsending": "Unsending...",
       "successToast": "Message unsent",
       "errorToast": "Failed to unsend message"
+    },
+    "reply": {
+      "button": "Reply",
+      "aria": "Reply to message",
+      "replyingTo": "Replying to {name}",
+      "cancel": "Cancel reply",
+      "you": "You",
+      "photo": "Photo",
+      "messageUnavailable": "Message unavailable"
+    },
+    "edit": {
+      "button": "Edit",
+      "aria": "Edit message",
+      "editing": "Editing",
+      "placeholder": "Edit your message...",
+      "cancel": "Cancel edit",
+      "saveAria": "Save changes",
+      "successToast": "Message updated",
+      "errorToast": "Failed to update message",
+      "edited": "Edited"
     }
   },
   "admin": {

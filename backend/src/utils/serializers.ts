@@ -227,6 +227,35 @@ export interface MessageMetaExtra {
   myReaction?: string | null;
 }
 
+/** replyTo ফিল্ডের হালকা প্রিভিউ (Facebook Messenger-স্টাইল quoted reply) */
+function serializeReplyPreview(reply: any) {
+  if (reply === null || reply === undefined) return null;
+  if (typeof reply !== "object") {
+    return {
+      _id: String(reply),
+      text: "",
+      hasImages: false,
+      isUnsent: false,
+      senderId: "",
+      senderName: "",
+    };
+  }
+  const isUnsent = Boolean(reply.isUnsent);
+  const hasImages = Array.isArray(reply.images) && reply.images.length > 0;
+  const senderObj =
+    reply.sender && typeof reply.sender === "object" && reply.sender.name
+      ? { _id: String(reply.sender._id), name: reply.sender.name as string }
+      : null;
+  return {
+    _id: String(reply._id),
+    text: isUnsent ? "" : reply.text || "",
+    hasImages: !isUnsent && hasImages,
+    isUnsent,
+    senderId: senderObj ? senderObj._id : String(reply.sender || ""),
+    senderName: senderObj?.name || "",
+  };
+}
+
 export function serializeMessage(
   m: IMessage | Record<string, any>,
   meta?: MessageMetaExtra
@@ -250,6 +279,9 @@ export function serializeMessage(
       _id: String(m._id),
       sender: senderObj,
       isUnsent: true,
+      replyTo: null,
+      editedAt: null,
+      isEdited: false,
       seenCount: 0,
       seenBy: [],
       reactionSummary: {},
@@ -270,6 +302,9 @@ export function serializeMessage(
     sender: senderObj,
     text: m.text || "",
     images,
+    replyTo: serializeReplyPreview(m.replyTo),
+    editedAt: m.editedAt || null,
+    isEdited: Boolean(m.editedAt),
     isUnsent: false,
     seenCount: meta?.seenCount ?? 0,
     seenBy: meta?.seenBy ?? [],

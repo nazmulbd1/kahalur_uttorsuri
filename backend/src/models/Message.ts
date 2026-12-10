@@ -5,6 +5,8 @@ export interface IMessage extends Document {
   sender: mongoose.Types.ObjectId;
   text?: string;
   images: ImageAsset[];
+  replyTo?: mongoose.Types.ObjectId | null;
+  editedAt?: Date | null;
   isUnsent: boolean;
   unsentAt?: Date | null;
   isRemovedByAdmin: boolean;
@@ -27,6 +29,8 @@ const messageSchema = new Schema<IMessage>(
     sender: { type: Schema.Types.ObjectId, ref: "User", required: true },
     text: { type: String, trim: true, maxlength: 2000, default: "" },
     images: { type: [imageSchema], default: [] },
+    replyTo: { type: Schema.Types.ObjectId, ref: "Message", default: null },
+    editedAt: { type: Date, default: null },
     isUnsent: { type: Boolean, default: false },
     unsentAt: { type: Date, default: null },
     isRemovedByAdmin: { type: Boolean, default: false },

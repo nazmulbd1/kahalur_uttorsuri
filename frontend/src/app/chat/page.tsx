@@ -18,6 +18,9 @@ import {
   VolumeX,
   WifiOff,
   ArrowDown,
+  Reply,
+  Pencil,
+  Check,
 } from "lucide-react";
 import { useAuthStore } from "@/lib/store/auth";
 import { useChatStore } from "@/lib/store/chat";
@@ -55,6 +58,7 @@ import {
   getChatMessages,
   uploadChatImage,
   unsendChatMessage,
+  editChatMessage,
   markChatRead,
   addOrUpdateReaction,
   removeReaction,
@@ -289,6 +293,7 @@ function ChatRoom({ userId }: { userId: string }) {
   const prependMessages = useChatStore((s) => s.prependMessages);
   const setHasMoreOld = useChatStore((s) => s.setHasMoreOld);
   const markMessageUnsent = useChatStore((s) => s.markMessageUnsent);
+  const applyMessageEdit = useChatStore((s) => s.applyMessageEdit);
   const setUnreadCount = useChatStore((s) => s.setUnreadCount);
   const setFirstUnreadMessageId = useChatStore((s) => s.setFirstUnreadMessageId);
   const setOptimisticReaction = useChatStore((s) => s.setOptimisticReaction);
@@ -308,6 +313,8 @@ function ChatRoom({ userId }: { userId: string }) {
   const [lightbox, setLightbox] = React.useState<string | null>(null);
   const [confirmUnsendId, setConfirmUnsendId] = React.useState<string | null>(null);
   const [unsending, setUnsending] = React.useState(false);
+  const [replyTarget, setReplyTarget] = React.useState<ChatMessage | null>(null);
+  const [editTarget, setEditTarget] = React.useState<ChatMessage | null>(null);
 
   const [isNearBottom, setIsNearBottom] = React.useState(true);
   const [activePickerMsgId, setActivePickerMsgId] = React.useState<string | null>(null);
@@ -322,6 +329,7 @@ function ChatRoom({ userId }: { userId: string }) {
   const messagesEndRef = React.useRef<HTMLDivElement>(null);
   const unreadDividerRef = React.useRef<HTMLDivElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const inputRef = React.useRef<HTMLInputElement>(null);
   const longPressTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const readDebounceRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastMarkedReadIdRef = React.useRef<string | null>(null);
@@ -489,7 +497,38 @@ function ChatRoom({ userId }: { userId: string }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const resetComposer = () => {
+    setInput("");
+    setImages([]);
+    setImagePreview([]);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editTarget) return;
+    const text = input.trim();
+    if (!text) return;
+    setSending(true);
+    try {
+      await editChatMessage(editTarget._id, text);
+      applyMessageEdit(editTarget._id, text, new Date().toISOString());
+      setEditTarget(null);
+      setInput("");
+      toast.success(t("edit.successToast"));
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data
+          ?.message || t("edit.errorToast");
+      toast.error(msg);
+    } finally {
+      setSending(false);
+    }
+  };
+
   const handleSend = async () => {
+    if (editTarget) {
+      await handleSaveEdit();
+      return;
+    }
     if (!input.trim() && images.length === 0) return;
     setSending(true);
 
@@ -508,11 +547,11 @@ function ChatRoom({ userId }: { userId: string }) {
       sendMessage({
         text: input.trim(),
         images: uploadedImages,
+        replyTo: replyTarget?._id,
       });
 
-      setInput("");
-      setImages([]);
-      setImagePreview([]);
+      resetComposer();
+      setReplyTarget(null);
       scrollToBottom("smooth");
     } catch {
       toast.error(t("room.sendErrorToast"));
@@ -520,6 +559,31 @@ function ChatRoom({ userId }: { userId: string }) {
     } finally {
       setSending(false);
     }
+  };
+
+  const startReply = (msg: ChatMessage) => {
+    setEditTarget(null);
+    setReplyTarget(msg);
+    setActivePickerMsgId(null);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
+  const startEdit = (msg: ChatMessage) => {
+    setReplyTarget(null);
+    setEditTarget(msg);
+    setInput(msg.text || "");
+    setActivePickerMsgId(null);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
+  const cancelEdit = () => {
+    setEditTarget(null);
+    setInput("");
+  };
+
+  const scrollToMessage = (id: string) => {
+    const el = document.querySelector<HTMLElement>(`[data-msg-anchor="${id}"]`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -773,6 +837,17 @@ function ChatRoom({ userId }: { userId: string }) {
                   !isDeletedSender && Boolean(onlinePresenceSet.get(sender._id));
                 const showUnreadDivider = firstUnreadMessageId === msg._id;
                 const isPickerOpen = activePickerMsgId === msg._id;
+                const replyPreview = msg.replyTo || null;
+                const replyName = replyPreview
+                  ? replyPreview.senderId &&
+                    String(replyPreview.senderId) === String(userId)
+                    ? t("reply.you")
+                    : replyPreview.senderName || tCommon("member")
+                  : "";
+                const replyText = replyPreview?.isUnsent
+                  ? t("reply.messageUnavailable")
+                  : replyPreview?.text ||
+                    (replyPreview?.hasImages ? t("reply.photo") : "");
 
                 return (
                   <React.Fragment key={msg._id}>
@@ -887,6 +962,42 @@ function ChatRoom({ userId }: { userId: string }) {
                                 </p>
                               ) : (
                                 <>
+                                  {replyPreview && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        scrollToMessage(replyPreview._id);
+                                      }}
+                                      className={cn(
+                                        "mb-1.5 flex w-full max-w-full flex-col gap-0.5 overflow-hidden rounded-md border-l-2 px-2 py-1 text-left",
+                                        isOwn
+                                          ? "border-white/70 bg-white/15"
+                                          : "border-primary bg-primary/5"
+                                      )}
+                                    >
+                                      <span
+                                        className={cn(
+                                          "truncate text-[11px] font-semibold",
+                                          isOwn
+                                            ? "text-primary-foreground"
+                                            : "text-primary dark:text-blue-300"
+                                        )}
+                                      >
+                                        {replyName}
+                                      </span>
+                                      <span
+                                        className={cn(
+                                          "truncate text-xs",
+                                          isOwn
+                                            ? "text-primary-foreground/80"
+                                            : "text-muted-foreground"
+                                        )}
+                                      >
+                                        {replyText || t("reply.photo")}
+                                      </span>
+                                    </button>
+                                  )}
                                   {msg.text && (
                                     <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
                                       {msg.text}
@@ -935,6 +1046,11 @@ function ChatRoom({ userId }: { userId: string }) {
                               <span className="text-[10px] opacity-75">
                                 {formatTime(msg.createdAt, locale)}
                               </span>
+                              {msg.isEdited && !isUnsent && (
+                                <span className="text-[10px] italic opacity-75">
+                                  {t("edit.edited")}
+                                </span>
+                              )}
                               {canUnsend && (
                                 <button
                                   type="button"
@@ -1072,23 +1188,84 @@ function ChatRoom({ userId }: { userId: string }) {
             </div>
           )}
 
+          {/* Reply preview bar (Facebook Messenger-স্টাইল) */}
+          {replyTarget && !editTarget && (
+            <div className="flex items-center gap-2 border-t border-border bg-muted/40 px-3 py-2">
+              <Reply className="h-4 w-4 shrink-0 text-primary" />
+              <div className="min-w-0 flex-1 border-l-2 border-primary pl-2">
+                <p className="truncate text-xs font-semibold text-primary dark:text-blue-300">
+                  {t("reply.replyingTo", {
+                    name:
+                      (typeof replyTarget.sender === "object"
+                        ? replyTarget.sender.name
+                        : "") ||
+                      replyTarget.unsentFirstName ||
+                      tCommon("member"),
+                  })}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {replyTarget.isUnsent
+                    ? t("reply.messageUnavailable")
+                    : replyTarget.text ||
+                      ((replyTarget.images?.length ?? 0) > 0
+                        ? t("reply.photo")
+                        : "")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReplyTarget(null)}
+                className="shrink-0 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label={t("reply.cancel")}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Edit preview bar */}
+          {editTarget && (
+            <div className="flex items-center gap-2 border-t border-border bg-amber-50 px-3 py-2 dark:bg-amber-950/30">
+              <Pencil className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span className="shrink-0 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                {t("edit.editing")}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                {editTarget.text}
+              </span>
+              <button
+                type="button"
+                onClick={cancelEdit}
+                className="ml-auto shrink-0 rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label={t("edit.cancel")}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
           {/* Input */}
           <div className="flex items-center gap-2 border-t border-border p-3">
-            <label
-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-primary"
-              aria-label={t("room.attachImageAria")}
-            >
-              <ImageIcon className="h-5 w-5" />
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={handleImageSelect}
-              />
-            </label>
+            {!editTarget && (
+              <label
+                className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-primary"
+                aria-label={t("room.attachImageAria")}
+              >
+                <ImageIcon className="h-5 w-5" />
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={handleImageSelect}
+                />
+              </label>
+            )}
             <Input
-              placeholder={t("room.inputPlaceholder")}
+              ref={inputRef}
+              placeholder={
+                editTarget ? t("edit.placeholder") : t("room.inputPlaceholder")
+              }
               value={input}
               onChange={(e) => {
                 setInput(e.target.value);
@@ -1100,13 +1277,20 @@ function ChatRoom({ userId }: { userId: string }) {
             />
             <Button
               onClick={handleSend}
-              disabled={sending || (!input.trim() && images.length === 0)}
+              disabled={
+                sending ||
+                (editTarget
+                  ? !input.trim()
+                  : !input.trim() && images.length === 0)
+              }
               size="icon"
               className="h-10 w-10"
-              aria-label={t("room.sendAria")}
+              aria-label={editTarget ? t("edit.saveAria") : t("room.sendAria")}
             >
               {sending ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
+              ) : editTarget ? (
+                <Check className="h-5 w-5" />
               ) : (
                 <Send className="h-5 w-5" />
               )}
@@ -1220,6 +1404,9 @@ function ChatRoom({ userId }: { userId: string }) {
           <ReactionPickerPopover
             myReaction={activePickerMsg.myReaction}
             onSelect={(type) => handleToggleReaction(activePickerMsg._id, type)}
+            onReplyClick={() => startReply(activePickerMsg)}
+            canEdit={Boolean(pickerIsOwn && !pickerIsUnsent && activePickerMsg.text)}
+            onEditClick={() => startEdit(activePickerMsg)}
             canUnsend={pickerIsOwn}
             onUnsendClick={() => {
               setActivePickerMsgId(null);

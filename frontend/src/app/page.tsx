@@ -221,7 +221,13 @@ export default async function HomePage() {
                   {t("joinCta")}
                   <ArrowRight className="h-5 w-5" />
                 </AccountJoinLink>
-                <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
+                <AccountJoinLink
+                  href="/login"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-transparent px-6 text-base font-semibold text-foreground shadow-sm transition-colors hover:bg-muted sm:w-auto"
+                >
+                  {t("loginCta")}
+                </AccountJoinLink>
+                <Button asChild size="lg" variant="ghost" className="w-full sm:w-auto">
                   <Link href="/posts">{t("exploreWork")}</Link>
                 </Button>
               </div>

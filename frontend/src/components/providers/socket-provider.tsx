@@ -14,7 +14,11 @@ import type { ChatMessage, ReactionType, User } from "@/types";
 import type { Locale } from "@/i18n/config";
 
 interface ChatSocketContextValue {
-  sendMessage: (payload: { text?: string; images?: string[] }) => void;
+  sendMessage: (payload: {
+    text?: string;
+    images?: string[];
+    replyTo?: string;
+  }) => void;
   emitTyping: () => void;
   refetchMessages: () => Promise<void>;
   refreshUnread: () => Promise<void>;
@@ -385,6 +389,17 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       useChatStore.getState().removeMessage(id);
     });
 
+    socket.on("chat:message-edited", (payload: ChatMessage) => {
+      if (!payload?._id) return;
+      useChatStore
+        .getState()
+        .applyMessageEdit(
+          payload._id,
+          payload.text || "",
+          payload.editedAt || new Date().toISOString()
+        );
+    });
+
     socket.on("chat:removed", () => {
       useChatStore.getState().setRemovedFromChat(true);
       useChatStore.getState().setUnreadCount(0, false);
@@ -411,8 +426,33 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   ]);
 
   const sendMessage = React.useCallback(
-    ({ text, images }: { text?: string; images?: string[] }) => {
+    ({
+      text,
+      images,
+      replyTo,
+    }: {
+      text?: string;
+      images?: string[];
+      replyTo?: string;
+    }) => {
       if (USE_MOCK) {
+        let replyPreview: ChatMessage["replyTo"] = null;
+        if (replyTo) {
+          const target = useChatStore
+            .getState()
+            .messages.find((m) => m._id === replyTo);
+          if (target) {
+            const s = typeof target.sender === "object" ? target.sender : null;
+            replyPreview = {
+              _id: target._id,
+              text: target.text || "",
+              hasImages: (target.images?.length ?? 0) > 0,
+              isUnsent: Boolean(target.isUnsent),
+              senderId: s?._id || String(target.sender),
+              senderName: s?.name || "",
+            };
+          }
+        }
         const msg: ChatMessage = {
           _id: `m_${Date.now()}`,
           sender: (user as User) || {
@@ -426,6 +466,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
           },
           text: text?.trim() || undefined,
           images: images && images.length > 0 ? images : undefined,
+          replyTo: replyPreview,
           isUnsent: false,
           seenCount: 0,
           seenBy: [],
@@ -440,6 +481,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       socketRef.current?.emit("chat:message", {
         text: text?.trim() || "",
         images: images || [],
+        replyTo: replyTo || "",
       });
     },
     [user]

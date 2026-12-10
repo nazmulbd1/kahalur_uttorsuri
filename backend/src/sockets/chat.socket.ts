@@ -133,6 +133,11 @@ export function initChatSocket(httpServer: HttpServer): Server {
           }
           const docs = await Message.find(filter)
             .populate("sender", "name avatar role status")
+            .populate({
+              path: "replyTo",
+              select: "text images sender isUnsent",
+              populate: { path: "sender", select: "name" },
+            })
             .sort({ createdAt: -1, _id: -1 })
             .limit(limit)
             .lean();
@@ -201,13 +206,32 @@ export function initChatSocket(httpServer: HttpServer): Server {
           publicId: extractPublicIdFromUrl(url),
         }));
 
+        // রিপ্লাই টার্গেট বৈধ কিনা যাচাই (ডিলিট/রিমুভড হলে বাদ)
+        let replyToId: string | null = null;
+        if (parsed.data.replyTo) {
+          const target = await Message.findById(parsed.data.replyTo)
+            .select("_id isRemovedByAdmin")
+            .lean();
+          if (target && !target.isRemovedByAdmin) {
+            replyToId = String(target._id);
+          }
+        }
+
         const saved = await Message.create({
           sender: freshUser._id,
           text: parsed.data.text || "",
           images: imageAssets,
+          replyTo: replyToId,
         });
 
-        await saved.populate("sender", "name avatar role status");
+        await saved.populate([
+          { path: "sender", select: "name avatar role status" },
+          {
+            path: "replyTo",
+            select: "text images sender isUnsent",
+            populate: { path: "sender", select: "name" },
+          },
+        ]);
         io.to(CHAT_ROOM).emit("chat:message", serializeMessage(saved));
         void broadcastUnreadUpdates(userId).catch(() => undefined);
       } catch {

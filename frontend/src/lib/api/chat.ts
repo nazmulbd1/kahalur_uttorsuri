@@ -396,6 +396,28 @@ export async function unsendChatMessage(id: string): Promise<ApiResponse> {
   return res.data;
 }
 
+/** নিজের মেসেজ এডিট (শুধু টেক্সট, শুধু মালিক) */
+export async function editChatMessage(
+  id: string,
+  text: string
+): Promise<ApiResponse<ChatMessage>> {
+  if (USE_MOCK) {
+    const msg = mockChatMessages.find((m) => m._id === id);
+    if (msg) {
+      msg.text = text;
+      msg.editedAt = new Date().toISOString();
+      msg.isEdited = true;
+      return successResponse(
+        { ...msg },
+        "মেসেজ সফলভাবে আপডেট হয়েছে"
+      );
+    }
+    return successResponse(null as unknown as ChatMessage, "মেসেজ পাওয়া যায়নি");
+  }
+  const res = await apiClient.patch(`/chat/messages/${id}`, { text });
+  return res.data;
+}
+
 /** অ্যাডমিন: চ্যাট থেকে মেসেজ ডিলিট (শুধু admin) */
 export async function adminDeleteChatMessage(id: string): Promise<ApiResponse> {
   if (USE_MOCK) {
