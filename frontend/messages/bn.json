@@ -29,6 +29,27 @@
     "postCount": "{count} টি পোস্ট",
     "memberCount": "{count} জন",
     "itemCount": "{count}",
+    "profileOptions": {
+      "gender": {
+        "male": "পুরুষ",
+        "female": "মহিলা",
+        "other": "অন্যান্য"
+      },
+      "religion": {
+        "islam": "ইসলাম",
+        "hindu": "হিন্দু",
+        "christian": "খ্রিস্টান",
+        "buddhist": "বৌদ্ধ",
+        "other": "অন্যান্য"
+      },
+      "maritalStatus": {
+        "unmarried": "অবিবাহিত",
+        "married": "বিবাহিত",
+        "divorced": "বিবাহবিচ্ছিন্ন",
+        "widowed": "বিপত্নীক/বিধবা",
+        "other": "অন্যান্য"
+      }
+    },
     "roles": {
       "admin": "অ্যাডমিন",
       "moderator": "মডারেটর",
@@ -339,8 +360,13 @@
       "dateOfBirth": "জন্মতারিখ *",
       "bloodGroup": "রক্তের গ্রুপ *",
       "selectBlood": "নির্বাচন করুন",
+      "select": "নির্বাচন করুন",
+      "gender": "লিঙ্গ",
+      "religion": "ধর্ম",
+      "maritalStatus": "বৈবাহিক অবস্থা",
       "profession": "পেশা *",
       "education": "শিক্ষাগত যোগ্যতা *",
+      "orgPosition": "সংগঠনের পদ",
       "presentAddress": "বর্তমান ঠিকানা *",
       "permanentAddress": "স্থায়ী ঠিকানা (ইউনিয়ন/গ্রাম) *",
       "motivation": "কেন সদস্য হতে চান? *",
@@ -353,6 +379,7 @@
     "placeholders": {
       "phone": "01XXXXXXXXX",
       "education": "যেমন: স্নাতক",
+      "orgPosition": "যেমন: সদস্য, সাংগঠনিক সম্পাদক",
       "motivation": "সংগঠনের সাথে কাজ করতে চাওয়ার কারণ লিখুন..."
     },
     "agreePrefix": "আমি",
@@ -370,6 +397,7 @@
       "phoneInvalid": "সঠিক বাংলাদেশি মোবাইল নম্বর দিন",
       "emailInvalid": "সঠিক ইমেইল দিন",
       "dobRequired": "জন্মতারিখ দিন",
+      "minAge": "বয়স কমপক্ষে ১৮ বছর হতে হবে",
       "bloodRequired": "রক্তের গ্রুপ নির্বাচন করুন",
       "professionMin": "পেশা উল্লেখ করুন",
       "presentMin": "বর্তমান ঠিকানা দিন",
@@ -723,7 +751,11 @@
       "fatherLabel": "পিতা: {name}",
       "dob": "জন্মতারিখ",
       "bloodGroup": "রক্তের গ্রুপ",
+      "gender": "লিঙ্গ",
+      "religion": "ধর্ম",
+      "maritalStatus": "বৈবাহিক অবস্থা",
       "education": "শিক্ষা",
+      "orgPosition": "সংগঠনের পদ",
       "presentAddress": "বর্তমান ঠিকানা",
       "permanentAddress": "স্থায়ী ঠিকানা",
       "motivation": "কেন সদস্য হতে চান",

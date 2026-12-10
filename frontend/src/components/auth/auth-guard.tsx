@@ -17,7 +17,8 @@ export function AuthGuard({
   requireAdmin = false,
   allowedRoles,
 }: AuthGuardProps) {
-  const { user, isAuthenticated, loading, fetchUser } = useAuthStore();
+  const { user, isAuthenticated, loading, transientError, fetchUser } =
+    useAuthStore();
   const router = useRouter();
   const pathname = usePathname();
   const [checked, setChecked] = React.useState(false);
@@ -33,6 +34,11 @@ export function AuthGuard({
     if (user?.status === "deletion_requested") {
       router.replace("/account-deletion-pending");
       return;
+    }
+    if (transientError && !user) {
+      // সাময়িক নেটওয়ার্ক/সার্ভার ওয়েকআপ ত্রুটি: লগআউট না করে পুনরায় চেষ্টা
+      const t = setTimeout(() => fetchUser(), 3000);
+      return () => clearTimeout(t);
     }
     if (!isAuthenticated || !user || user.status !== "approved") {
       router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);

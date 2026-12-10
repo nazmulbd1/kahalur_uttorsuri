@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { User } from "../models/User";
+import { RefreshSession } from "../models/RefreshSession";
 import { Post } from "../models/Post";
 import { ContactMessage } from "../models/ContactMessage";
 import { SiteSettings } from "../models/SiteSettings";
@@ -304,7 +305,9 @@ export const toggleSuspendMember = catchAsync(
 
     target.status = "suspended";
     target.refreshTokenHash = undefined;
+    target.prevRefreshTokenHash = undefined;
     await target.save();
+    await RefreshSession.deleteMany({ user: target._id });
     disconnectRemovedUser(String(target._id));
 
     return sendSuccess(res, serializeUser(target), m.admin.memberSuspended);

@@ -71,6 +71,11 @@ export default function TeamPage() {
                   <p className="truncate text-sm text-muted-foreground">
                     {m.profession || t("volunteerFallback")}
                   </p>
+                  {m.orgPosition && (
+                    <p className="truncate text-xs font-medium text-primary">
+                      {m.orgPosition}
+                    </p>
+                  )}
                   {m.bio && (
                     <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                       {m.bio}

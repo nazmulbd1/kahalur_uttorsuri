@@ -34,6 +34,10 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { useAuthStore } from "@/lib/store/auth";
+import {
+  PROFILE_OPTION_GROUPS,
+  type ProfileOptionGroup,
+} from "@/lib/constants/profile-options";
 import { toast } from "sonner";
 import type { User } from "@/types";
 
@@ -43,6 +47,11 @@ export default function MembersPage() {
   const tStatuses = useTranslations("common.statuses");
   const tApp = useTranslations("admin.applications");
   const tCommon = useTranslations("common");
+  const tOptions = useTranslations("common.profileOptions");
+  const optLabel = (group: ProfileOptionGroup, code?: string) =>
+    code && PROFILE_OPTION_GROUPS[group].includes(code)
+      ? tOptions(`${group}.${code}`)
+      : code || "-";
   const queryClient = useQueryClient();
   const { user: currentUser } = useAuthStore();
   const [search, setSearch] = React.useState("");
@@ -307,6 +316,10 @@ export default function MembersPage() {
                 <InfoField label={tCommon("footer.email")} value={selected.email} />
                 <InfoField label={tApp("colProfession")} value={selected.profession || "-"} />
                 <InfoField label={tApp("bloodGroup")} value={selected.bloodGroup || "-"} />
+                <InfoField label={tApp("gender")} value={optLabel("gender", selected.gender)} />
+                <InfoField label={tApp("religion")} value={optLabel("religion", selected.religion)} />
+                <InfoField label={tApp("maritalStatus")} value={optLabel("maritalStatus", selected.maritalStatus)} />
+                <InfoField label={tApp("orgPosition")} value={selected.orgPosition || "-"} />
                 <InfoField label={tApp("presentAddress")} value={selected.presentAddress || "-"} />
                 <InfoField label={tApp("permanentAddress")} value={selected.permanentAddress || "-"} />
               </div>

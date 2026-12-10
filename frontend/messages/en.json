@@ -29,6 +29,27 @@
     "postCount": "{count} posts",
     "memberCount": "{count} members",
     "itemCount": "{count}",
+    "profileOptions": {
+      "gender": {
+        "male": "Male",
+        "female": "Female",
+        "other": "Other"
+      },
+      "religion": {
+        "islam": "Islam",
+        "hindu": "Hindu",
+        "christian": "Christian",
+        "buddhist": "Buddhist",
+        "other": "Other"
+      },
+      "maritalStatus": {
+        "unmarried": "Unmarried",
+        "married": "Married",
+        "divorced": "Divorced",
+        "widowed": "Widowed",
+        "other": "Other"
+      }
+    },
     "roles": {
       "admin": "Admin",
       "moderator": "Moderator",
@@ -339,8 +360,13 @@
       "dateOfBirth": "Date of Birth *",
       "bloodGroup": "Blood Group *",
       "selectBlood": "Select",
+      "select": "Select",
+      "gender": "Gender",
+      "religion": "Religion",
+      "maritalStatus": "Marital Status",
       "profession": "Profession *",
       "education": "Education *",
+      "orgPosition": "Position in Organization",
       "presentAddress": "Present Address *",
       "permanentAddress": "Permanent Address (Union/Village) *",
       "motivation": "Why do you want to join? *",
@@ -353,6 +379,7 @@
     "placeholders": {
       "phone": "01XXXXXXXXX",
       "education": "e.g., Bachelor's Degree",
+      "orgPosition": "e.g., Member, Organizing Secretary",
       "motivation": "Tell us why you would like to volunteer with us..."
     },
     "agreePrefix": "I accept the",
@@ -370,6 +397,7 @@
       "phoneInvalid": "Please enter a valid Bangladeshi mobile number",
       "emailInvalid": "Please enter a valid email address",
       "dobRequired": "Please select your date of birth",
+      "minAge": "You must be at least 18 years old",
       "bloodRequired": "Please select your blood group",
       "professionMin": "Please enter your profession",
       "presentMin": "Please enter your present address",
@@ -723,7 +751,11 @@
       "fatherLabel": "Father: {name}",
       "dob": "Date of Birth",
       "bloodGroup": "Blood Group",
+      "gender": "Gender",
+      "religion": "Religion",
+      "maritalStatus": "Marital Status",
       "education": "Education",
+      "orgPosition": "Position in Organization",
       "presentAddress": "Present Address",
       "permanentAddress": "Permanent Address",
       "motivation": "Why do they want to join",

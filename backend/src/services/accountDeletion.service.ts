@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { User, type IUser } from "../models/User";
+import { RefreshSession } from "../models/RefreshSession";
 import { Message } from "../models/Message";
 import { Post } from "../models/Post";
 import { AuditLog } from "../models/AuditLog";
@@ -125,7 +126,8 @@ export async function permanentlyDeleteUser(params: {
     { $set: { author: formerModerator._id } }
   );
 
-  // ৫. User ডকুমেন্ট স্থায়ীভাবে মুছে ফেলা (hard delete)
+  // ৫. ইউজারের সব রিফ্রেশ সেশন ও User ডকুমেন্ট স্থায়ীভাবে মুছে ফেলা (hard delete)
+  await RefreshSession.deleteMany({ user: target._id });
   await target.deleteOne();
 
   // ৬. AuditLog-এ শুধু ID ও নামের snapshot লেখা (ইমেইল/ফোন ইত্যাদি PII রাখা হবে না)

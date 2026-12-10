@@ -17,6 +17,7 @@ export function getClientLocale(): Locale {
 const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "/api/v1",
   withCredentials: true,
+  timeout: 45000,
   headers: {
     "Content-Type": "application/json",
   },

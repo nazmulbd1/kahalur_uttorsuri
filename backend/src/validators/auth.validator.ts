@@ -10,6 +10,19 @@ export function normalizeBdPhone(phone: string): string {
   return cleaned;
 }
 
+/** জন্মতারিখ থেকে বয়স ১৮ বছর বা তার বেশি কি না */
+export function isAtLeast18(value: string): boolean {
+  const dob = new Date(value);
+  if (Number.isNaN(dob.getTime())) return false;
+  const now = new Date();
+  let age = now.getFullYear() - dob.getFullYear();
+  const monthDiff = now.getMonth() - dob.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < dob.getDate())) {
+    age -= 1;
+  }
+  return age >= 18;
+}
+
 export function createRegisterSchema(locale: SupportedLocale = "en") {
   const v = getMessages(locale).validation;
   return z.object({
@@ -17,8 +30,16 @@ export function createRegisterSchema(locale: SupportedLocale = "en") {
     fatherName: z.string().trim().min(2, v.fatherNameRequired).max(120),
     phone: z.string().trim().regex(bdPhoneRegex, v.phoneInvalid),
     email: z.string().trim().email(v.emailInvalid).toLowerCase(),
-    dateOfBirth: z.string().trim().min(1, v.dobRequired),
+    dateOfBirth: z
+      .string()
+      .trim()
+      .min(1, v.dobRequired)
+      .refine((val) => isAtLeast18(val), v.minAge),
     bloodGroup: z.string().trim().min(1, v.bloodRequired),
+    gender: z.string().trim().max(40).optional(),
+    religion: z.string().trim().max(40).optional(),
+    maritalStatus: z.string().trim().max(40).optional(),
+    orgPosition: z.string().trim().max(80).optional(),
     profession: z.string().trim().optional(),
     occupation: z.string().trim().optional(),
     presentAddress: z.string().trim().min(3, v.presentAddressRequired),
@@ -62,6 +83,10 @@ export function createUpdateProfileSchema(locale: SupportedLocale = "en") {
     fatherName: z.string().trim().optional(),
     dateOfBirth: z.string().trim().optional(),
     bloodGroup: z.string().trim().optional(),
+    gender: z.string().trim().max(40).optional(),
+    religion: z.string().trim().max(40).optional(),
+    maritalStatus: z.string().trim().max(40).optional(),
+    orgPosition: z.string().trim().max(80).optional(),
     profession: z.string().trim().optional(),
     occupation: z.string().trim().optional(),
     education: z.string().trim().optional(),

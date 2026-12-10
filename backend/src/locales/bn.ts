@@ -170,6 +170,7 @@ export const bnMessages: LocaleMessages = {
     emailInvalid: "সঠিক ইমেইল ঠিকানা দিন",
     dobRequired: "জন্মতারিখ দিন",
     bloodRequired: "রক্তের গ্রুপ নির্বাচন করুন",
+    minAge: "বয়স কমপক্ষে ১৮ বছর হতে হবে",
     presentAddressRequired: "বর্তমান ঠিকানা দিন",
     permanentAddressRequired: "স্থায়ী ঠিকানা দিন",
     educationRequired: "শিক্ষাগত যোগ্যতা উল্লেখ করুন",

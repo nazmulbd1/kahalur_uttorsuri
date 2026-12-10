@@ -25,6 +25,10 @@ export async function registerApplication(
     const email = String(formData.get("email") || "").trim().toLowerCase();
     const dateOfBirth = String(formData.get("dateOfBirth") || "");
     const bloodGroup = String(formData.get("bloodGroup") || "");
+    const gender = String(formData.get("gender") || "");
+    const religion = String(formData.get("religion") || "");
+    const maritalStatus = String(formData.get("maritalStatus") || "");
+    const orgPosition = String(formData.get("orgPosition") || "");
     const profession = String(formData.get("profession") || "");
     const presentAddress = String(formData.get("presentAddress") || "");
     const permanentAddress = String(formData.get("permanentAddress") || "");
@@ -46,6 +50,10 @@ export async function registerApplication(
       avatar,
       dateOfBirth,
       bloodGroup,
+      gender,
+      religion,
+      maritalStatus,
+      orgPosition,
       profession,
       presentAddress,
       permanentAddress,
@@ -69,6 +77,10 @@ export async function registerApplication(
       chatAccess: "none",
       dateOfBirth,
       bloodGroup,
+      gender,
+      religion,
+      maritalStatus,
+      orgPosition,
       profession,
       presentAddress,
       permanentAddress,

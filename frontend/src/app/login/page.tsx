@@ -73,12 +73,8 @@ function LoginContent() {
     if (isAuthenticated && user && user.status === "approved") {
       if (redirectTo && redirectTo.startsWith("/")) {
         router.replace(redirectTo);
-      } else if (user.role === "admin") {
-        router.replace("/admin");
-      } else if (user.role === "moderator") {
-        router.replace("/admin/posts");
       } else {
-        router.replace("/profile");
+        router.replace("/");
       }
     }
   }, [isAuthenticated, user, redirectTo, router]);
@@ -114,12 +110,8 @@ function LoginContent() {
         toast.success(t("toasts.success"));
         if (redirectTo && redirectTo.startsWith("/")) {
           router.push(redirectTo);
-        } else if (currentUser?.role === "admin") {
-          router.push("/admin");
-        } else if (currentUser?.role === "moderator") {
-          router.push("/admin/posts");
         } else {
-          router.push("/profile");
+          router.push("/");
         }
       } else {
         toast.error(result.message || t("toasts.failed"));

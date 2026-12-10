@@ -170,6 +170,7 @@ export const enMessages = {
     emailInvalid: "Please enter a valid email address",
     dobRequired: "Please enter date of birth",
     bloodRequired: "Please select blood group",
+    minAge: "You must be at least 18 years old",
     presentAddressRequired: "Please enter present address",
     permanentAddressRequired: "Please enter permanent address",
     educationRequired: "Please enter education qualification",

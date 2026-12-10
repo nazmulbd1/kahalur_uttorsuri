@@ -28,6 +28,10 @@ export interface User {
   deletedBy?: string;
   dateOfBirth?: string;
   bloodGroup?: string;
+  gender?: string;
+  religion?: string;
+  maritalStatus?: string;
+  orgPosition?: string;
   profession?: string;
   presentAddress?: string;
   permanentAddress?: string;
@@ -139,6 +143,10 @@ export interface Application {
   avatar?: string;
   dateOfBirth: string;
   bloodGroup: string;
+  gender?: string;
+  religion?: string;
+  maritalStatus?: string;
+  orgPosition?: string;
   profession: string;
   presentAddress: string;
   permanentAddress: string;

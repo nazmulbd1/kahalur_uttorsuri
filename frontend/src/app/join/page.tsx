@@ -27,17 +27,43 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils/cn";
 import { toEnDigits } from "@/lib/utils/format";
+import {
+  GENDER_OPTIONS,
+  MARITAL_STATUS_OPTIONS,
+  RELIGION_OPTIONS,
+} from "@/lib/constants/profile-options";
 import { toast } from "sonner";
 import type { Locale } from "@/i18n/config";
 import { useAuthStore } from "@/lib/store/auth";
 
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
+/** আজ থেকে ১৮ বছর আগের তারিখ (yyyy-mm-dd) — এর পরের জন্মতারিখ নির্বাচন করা যাবে না */
+function getMaxBirthDate(): string {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() - 18);
+  return d.toISOString().slice(0, 10);
+}
+
+/** জন্মতারিখ অনুযায়ী বয়স ১৮ বছর বা তার বেশি কি না */
+function isAtLeast18(value: string): boolean {
+  const dob = new Date(value);
+  if (Number.isNaN(dob.getTime())) return false;
+  const now = new Date();
+  let age = now.getFullYear() - dob.getFullYear();
+  const monthDiff = now.getMonth() - dob.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < dob.getDate())) {
+    age -= 1;
+  }
+  return age >= 18;
+}
+
 export default function JoinPage() {
   const router = useRouter();
   const { isAuthenticated, user } = useAuthStore();
   const locale = useLocale() as Locale;
   const t = useTranslations("join");
+  const tOptions = useTranslations("common.profileOptions");
   const [step, setStep] = React.useState(1);
   const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null);
   const [avatarFile, setAvatarFile] = React.useState<File | null>(null);
@@ -61,8 +87,17 @@ export default function JoinPage() {
               message: t("validation.phoneInvalid"),
             }),
           email: z.string().email(t("validation.emailInvalid")),
-          dateOfBirth: z.string().min(1, t("validation.dobRequired")),
+          dateOfBirth: z
+            .string()
+            .min(1, t("validation.dobRequired"))
+            .refine((val) => !val || isAtLeast18(val), {
+              message: t("validation.minAge"),
+            }),
           bloodGroup: z.string().min(1, t("validation.bloodRequired")),
+          gender: z.string().optional(),
+          religion: z.string().optional(),
+          maritalStatus: z.string().optional(),
+          orgPosition: z.string().optional(),
           profession: z.string().min(2, t("validation.professionMin")),
           presentAddress: z.string().min(5, t("validation.presentMin")),
           permanentAddress: z.string().min(5, t("validation.permanentMin")),
@@ -101,6 +136,7 @@ export default function JoinPage() {
   });
 
   const phoneReg = register("phone");
+  const maxDob = getMaxBirthDate();
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -249,7 +285,7 @@ export default function JoinPage() {
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
                     <Label htmlFor="dateOfBirth">{t("fields.dateOfBirth")}</Label>
-                    <Input id="dateOfBirth" type="date" className="mt-1.5" {...register("dateOfBirth")} />
+                    <Input id="dateOfBirth" type="date" max={maxDob} className="mt-1.5" {...register("dateOfBirth")} />
                     {errors.dateOfBirth && <p className="mt-1 text-xs text-accent">{errors.dateOfBirth.message}</p>}
                   </div>
                   <div>
@@ -261,6 +297,35 @@ export default function JoinPage() {
                       ))}
                     </Select>
                     {errors.bloodGroup && <p className="mt-1 text-xs text-accent">{errors.bloodGroup.message}</p>}
+                  </div>
+                </div>
+                <div className="grid gap-5 sm:grid-cols-3">
+                  <div>
+                    <Label htmlFor="gender">{t("fields.gender")}</Label>
+                    <Select id="gender" className="mt-1.5" {...register("gender")}>
+                      <option value="">{t("fields.select")}</option>
+                      {GENDER_OPTIONS.map((g) => (
+                        <option key={g} value={g}>{tOptions(`gender.${g}`)}</option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="religion">{t("fields.religion")}</Label>
+                    <Select id="religion" className="mt-1.5" {...register("religion")}>
+                      <option value="">{t("fields.select")}</option>
+                      {RELIGION_OPTIONS.map((r) => (
+                        <option key={r} value={r}>{tOptions(`religion.${r}`)}</option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="maritalStatus">{t("fields.maritalStatus")}</Label>
+                    <Select id="maritalStatus" className="mt-1.5" {...register("maritalStatus")}>
+                      <option value="">{t("fields.select")}</option>
+                      {MARITAL_STATUS_OPTIONS.map((m) => (
+                        <option key={m} value={m}>{tOptions(`maritalStatus.${m}`)}</option>
+                      ))}
+                    </Select>
                   </div>
                 </div>
               </>
@@ -285,6 +350,15 @@ export default function JoinPage() {
                     />
                     {errors.education && <p className="mt-1 text-xs text-accent">{errors.education.message}</p>}
                   </div>
+                </div>
+                <div>
+                  <Label htmlFor="orgPosition">{t("fields.orgPosition")}</Label>
+                  <Input
+                    id="orgPosition"
+                    placeholder={t("placeholders.orgPosition")}
+                    className="mt-1.5"
+                    {...register("orgPosition")}
+                  />
                 </div>
                 <div>
                   <Label htmlFor="presentAddress">{t("fields.presentAddress")}</Label>

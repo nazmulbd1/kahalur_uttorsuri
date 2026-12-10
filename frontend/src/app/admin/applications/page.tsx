@@ -37,6 +37,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Avatar } from "@/components/ui/avatar";
 import { formatDate } from "@/lib/utils/format";
+import {
+  PROFILE_OPTION_GROUPS,
+  type ProfileOptionGroup,
+} from "@/lib/constants/profile-options";
 import { toast } from "sonner";
 import type { Application } from "@/types";
 import type { Locale } from "@/i18n/config";
@@ -46,6 +50,11 @@ export default function ApplicationsPage() {
   const t = useTranslations("admin.applications");
   const tStatuses = useTranslations("common.statuses");
   const tCommon = useTranslations("common");
+  const tOptions = useTranslations("common.profileOptions");
+  const optLabel = (group: ProfileOptionGroup, code?: string) =>
+    code && PROFILE_OPTION_GROUPS[group].includes(code)
+      ? tOptions(`${group}.${code}`)
+      : code || "-";
   const queryClient = useQueryClient();
 
   const statusConfig: Record<string, { label: string; variant: string }> = {
@@ -227,6 +236,10 @@ export default function ApplicationsPage() {
                 <DetailField label={tCommon("footer.email")} value={selected.email} />
                 <DetailField label={t("dob")} value={formatDate(selected.dateOfBirth, locale)} />
                 <DetailField label={t("bloodGroup")} value={selected.bloodGroup} />
+                <DetailField label={t("gender")} value={optLabel("gender", selected.gender)} />
+                <DetailField label={t("religion")} value={optLabel("religion", selected.religion)} />
+                <DetailField label={t("maritalStatus")} value={optLabel("maritalStatus", selected.maritalStatus)} />
+                <DetailField label={t("orgPosition")} value={selected.orgPosition || "-"} />
                 <DetailField label={t("colProfession")} value={selected.profession} />
                 <DetailField label={t("education")} value={selected.education} />
                 <DetailField label={t("presentAddress")} value={selected.presentAddress} />

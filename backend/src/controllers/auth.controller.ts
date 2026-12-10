@@ -1,12 +1,17 @@
 import type { Request, Response } from "express";
+import type { Types } from "mongoose";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { User, type CoreUserStatus } from "../models/User";
+import { RefreshSession } from "../models/RefreshSession";
 import { AuditLog } from "../models/AuditLog";
 import {
+  ACCESS_TOKEN_MAX_AGE_MS,
   REFRESH_COOKIE_NAME,
+  REFRESH_TOKEN_MAX_AGE_MS,
   clearAuthCookies,
   hashToken,
+  setAccessCookie,
   setAuthCookies,
   signAccessToken,
   signRefreshToken,
@@ -25,6 +30,32 @@ import { normalizeBdPhone } from "../validators/auth.validator";
 const OTP_EXPIRY_MS = 10 * 60 * 1000;
 const OTP_COOLDOWN_MS = 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
+const MAX_SESSIONS_PER_USER = 20;
+
+async function createUserSession(
+  userId: Types.ObjectId | string,
+  refreshToken: string,
+  req: Request
+) {
+  const now = new Date();
+  await RefreshSession.create({
+    user: userId,
+    tokenHash: hashToken(refreshToken),
+    userAgent: String(req.headers["user-agent"] || "").slice(0, 300),
+    lastUsedAt: now,
+    expiresAt: new Date(now.getTime() + REFRESH_TOKEN_MAX_AGE_MS),
+  });
+
+  // প্রতি ইউজারের সর্বোচ্চ ২০টি সাম্প্রতিক সেশন রেখে পুরনোগুলো পরিষ্কার
+  const sessions = await RefreshSession.find({ user: userId })
+    .sort({ lastUsedAt: -1 })
+    .select("_id")
+    .lean();
+  if (sessions.length > MAX_SESSIONS_PER_USER) {
+    const staleIds = sessions.slice(MAX_SESSIONS_PER_USER).map((s) => s._id);
+    await RefreshSession.deleteMany({ _id: { $in: staleIds } });
+  }
+}
 
 function generateNumericOtp(): string {
   return crypto.randomInt(100000, 1000000).toString();
@@ -296,12 +327,11 @@ export const login = catchAsync(async (req: Request, res: Response) => {
     const accessToken = signAccessToken(payload);
     const refreshToken = signRefreshToken(payload);
 
-    user.refreshTokenHash = hashToken(refreshToken);
-    user.prevRefreshTokenHash = undefined;
+    await createUserSession(user._id, refreshToken, req);
     user.lastSeen = new Date();
     await user.save({ validateBeforeSave: false });
 
-    setAuthCookies(res, accessToken, refreshToken);
+    setAuthCookies(res, accessToken, refreshToken, req);
 
     return res.status(200).json({
       success: true,
@@ -312,7 +342,7 @@ export const login = catchAsync(async (req: Request, res: Response) => {
   }
 
   if (user.status !== "approved") {
-    clearAuthCookies(res);
+    clearAuthCookies(res, req);
     const statusMsg =
       user.status === "pending"
         ? m.auth.statusPendingLogin
@@ -326,12 +356,11 @@ export const login = catchAsync(async (req: Request, res: Response) => {
   const accessToken = signAccessToken(payload);
   const refreshToken = signRefreshToken(payload);
 
-  user.refreshTokenHash = hashToken(refreshToken);
-  user.prevRefreshTokenHash = undefined;
+  await createUserSession(user._id, refreshToken, req);
   user.lastSeen = new Date();
   await user.save({ validateBeforeSave: false });
 
-  setAuthCookies(res, accessToken, refreshToken);
+  setAuthCookies(res, accessToken, refreshToken, req);
 
   return sendSuccess(res, { user: serializeUser(user) }, m.auth.loginSuccess);
 });
@@ -341,15 +370,15 @@ export const logout = catchAsync(async (req: Request, res: Response) => {
   const token = req.cookies?.[REFRESH_COOKIE_NAME];
   if (token) {
     try {
-      const decoded = verifyRefreshToken(token);
-      await User.findByIdAndUpdate(decoded.userId, {
-        $unset: { refreshTokenHash: 1, prevRefreshTokenHash: 1 },
+      const h = hashToken(token);
+      await RefreshSession.deleteMany({
+        $or: [{ tokenHash: h }, { prevTokenHash: h }],
       });
     } catch {
       // ignore invalid refresh token on logout
     }
   }
-  clearAuthCookies(res);
+  clearAuthCookies(res, req);
   return sendSuccess(res, null, m.auth.logoutSuccess);
 });
 
@@ -364,48 +393,90 @@ export const refresh = catchAsync(async (req: Request, res: Response) => {
   try {
     decoded = verifyRefreshToken(token);
   } catch {
-    clearAuthCookies(res);
+    clearAuthCookies(res, req);
     throw new AppError(m.auth.refreshExpired, 401, "REFRESH_TOKEN_EXPIRED");
   }
 
   const user = await User.findById(decoded.userId).select(
     "+refreshTokenHash +prevRefreshTokenHash"
   );
-  if (!user || !user.refreshTokenHash) {
-    clearAuthCookies(res);
+  if (!user) {
+    clearAuthCookies(res, req);
     throw new AppError(m.auth.sessionInvalid, 401, "INVALID_SESSION");
   }
 
-  const presentedHash = hashToken(token);
-  const matchesCurrent = presentedHash === user.refreshTokenHash;
-  const matchesPrevious =
-    Boolean(user.prevRefreshTokenHash) &&
-    presentedHash === user.prevRefreshTokenHash;
-
-  // একাধিক ট্যাব/রিকোয়েস্ট একসাথে refresh করলে race হতে পারে — তাই
-  // সাম্প্রতিক পূর্বের টোকেনটিকেও গ্রহণ করি এবং কখনো পুরো সেশন মুছি না।
-  if (!matchesCurrent && !matchesPrevious) {
-    throw new AppError(m.auth.refreshExpired, 401, "REFRESH_TOKEN_EXPIRED");
-  }
-
   if (user.status !== "approved" && user.status !== "deletion_requested") {
-    clearAuthCookies(res);
+    clearAuthCookies(res, req);
     throw new AppError(m.auth.accountNotApproved, 403, "ACCOUNT_NOT_APPROVED");
   }
 
-  const payload = { userId: String(user._id), role: user.role };
-  const newAccessToken = signAccessToken(payload);
-  const newRefreshToken = signRefreshToken(payload);
+  const now = new Date();
+  const presentedHash = hashToken(token);
 
-  // rotation: বর্তমান hash → grace slot, নতুন hash → current
-  user.prevRefreshTokenHash = user.refreshTokenHash;
-  user.refreshTokenHash = hashToken(newRefreshToken);
-  user.lastSeen = new Date();
-  await user.save({ validateBeforeSave: false });
+  // ১. বর্তমান ব্রাউজার সেশনের সাথে মিল আছে কি না দেখি
+  const session = await RefreshSession.findOne({
+    user: user._id,
+    tokenHash: presentedHash,
+  });
 
-  setAuthCookies(res, newAccessToken, newRefreshToken);
+  if (session) {
+    const payload = { userId: String(user._id), role: user.role };
+    const newAccessToken = signAccessToken(payload);
+    const newRefreshToken = signRefreshToken(payload);
 
-  return sendSuccess(res, { user: serializeUser(user) }, m.auth.tokenRefreshed);
+    // স্লাইডিং রোটেশন: ২ মিনিটের grace-সহ নতুন ৩৬৫ দিনের সেশন
+    session.prevTokenHash = session.tokenHash;
+    session.prevTokenGraceUntil = new Date(now.getTime() + 2 * 60 * 1000);
+    session.tokenHash = hashToken(newRefreshToken);
+    session.lastUsedAt = now;
+    session.expiresAt = new Date(now.getTime() + REFRESH_TOKEN_MAX_AGE_MS);
+    await session.save();
+
+    user.lastSeen = now;
+    await user.save({ validateBeforeSave: false });
+
+    setAuthCookies(res, newAccessToken, newRefreshToken, req);
+    return sendSuccess(res, { user: serializeUser(user) }, m.auth.tokenRefreshed);
+  }
+
+  // ২. একই ব্রাউজারে একাধিক ট্যাব একসাথে refresh করলে grace slot চেক (নতুন refreshToken নষ্ট না করে)
+  const graceSession = await RefreshSession.findOne({
+    user: user._id,
+    prevTokenHash: presentedHash,
+    prevTokenGraceUntil: { $gt: now },
+  });
+
+  if (graceSession) {
+    const newAccessToken = signAccessToken({
+      userId: String(user._id),
+      role: user.role,
+    });
+    setAccessCookie(res, newAccessToken, req);
+    return sendSuccess(res, { user: serializeUser(user) }, m.auth.tokenRefreshed);
+  }
+
+  // ৩. আগে থেকে লগইন থাকা ইউজারদের (RefreshSession মাইগ্রেশন) ব্যাকওয়ার্ড-কম্প্যাটিবিলিটি
+  const legacyMatches =
+    Boolean(user.refreshTokenHash) &&
+    (presentedHash === user.refreshTokenHash ||
+      presentedHash === user.prevRefreshTokenHash);
+
+  if (legacyMatches) {
+    const payload = { userId: String(user._id), role: user.role };
+    const newAccessToken = signAccessToken(payload);
+    const newRefreshToken = signRefreshToken(payload);
+
+    await createUserSession(user._id, newRefreshToken, req);
+    user.refreshTokenHash = undefined;
+    user.prevRefreshTokenHash = undefined;
+    user.lastSeen = now;
+    await user.save({ validateBeforeSave: false });
+
+    setAuthCookies(res, newAccessToken, newRefreshToken, req);
+    return sendSuccess(res, { user: serializeUser(user) }, m.auth.tokenRefreshed);
+  }
+
+  throw new AppError(m.auth.refreshExpired, 401, "REFRESH_TOKEN_EXPIRED");
 });
 
 export const getMe = catchAsync(async (req: Request, res: Response) => {
@@ -455,7 +526,17 @@ export const changePassword = catchAsync(
     }
 
     user.password = newPassword;
+    user.refreshTokenHash = undefined;
+    user.prevRefreshTokenHash = undefined;
     await user.save();
+    await RefreshSession.deleteMany({ user: user._id });
+
+    // বর্তমান ব্রাউজারটি নতুন পাসওয়ার্ডের পরেও লগইন রাখতে নতুন সেশন
+    const payload = { userId: String(user._id), role: user.role };
+    const newAccessToken = signAccessToken(payload);
+    const newRefreshToken = signRefreshToken(payload);
+    await createUserSession(user._id, newRefreshToken, req);
+    setAuthCookies(res, newAccessToken, newRefreshToken, req);
 
     return sendSuccess(res, null, m.auth.passwordChanged);
   }
@@ -601,9 +682,11 @@ export const requestDeleteAccount = catchAsync(
     }
     user.chatAccess = "removed";
     user.refreshTokenHash = undefined;
+    user.prevRefreshTokenHash = undefined;
     await user.save({ validateBeforeSave: false });
+    await RefreshSession.deleteMany({ user: user._id });
 
-    clearAuthCookies(res);
+    clearAuthCookies(res, req);
     disconnectRemovedUser(String(user._id));
 
     await AuditLog.create({
