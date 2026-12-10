@@ -52,6 +52,14 @@ export interface IUser extends Document {
   otpExpiresAt?: Date;
   otpAttempts: number;
   otpLastSentAt?: Date;
+  otpDailyCount: number;
+  otpWindowStart?: Date;
+  resetOtpHash?: string;
+  resetOtpExpiresAt?: Date;
+  resetOtpAttempts: number;
+  resetOtpLastSentAt?: Date;
+  resetOtpDailyCount: number;
+  resetOtpWindowStart?: Date;
   refreshTokenHash?: string;
   prevRefreshTokenHash?: string;
   lastSeen?: Date;
@@ -133,6 +141,14 @@ const userSchema = new Schema<IUser>(
     otpExpiresAt: { type: Date },
     otpAttempts: { type: Number, default: 0 },
     otpLastSentAt: { type: Date },
+    otpDailyCount: { type: Number, default: 0 },
+    otpWindowStart: { type: Date },
+    resetOtpHash: { type: String, select: false },
+    resetOtpExpiresAt: { type: Date },
+    resetOtpAttempts: { type: Number, default: 0 },
+    resetOtpLastSentAt: { type: Date },
+    resetOtpDailyCount: { type: Number, default: 0 },
+    resetOtpWindowStart: { type: Date },
     refreshTokenHash: { type: String, select: false },
     prevRefreshTokenHash: { type: String, select: false },
     lastSeen: { type: Date },

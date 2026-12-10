@@ -25,8 +25,8 @@ export const authLimiter = rateLimit({
 });
 
 export const resendOtpLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: 3,
+  windowMs: 24 * 60 * 60 * 1000,
+  max: 12,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
@@ -35,7 +35,7 @@ export const resendOtpLimiter = rateLimit({
         ? req.body.email.trim().toLowerCase()
         : "";
     const clientIp = ipKeyGenerator(req.ip || "127.0.0.1");
-    return `${clientIp}:${email}`;
+    return `${req.path}:${clientIp}:${email}`;
   },
   handler: (req, res) => {
     const m = getMessages(req.locale || DEFAULT_LOCALE);

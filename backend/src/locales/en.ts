@@ -26,7 +26,7 @@ export const enMessages = {
   rateLimit: {
     api: "Too many requests, please try again later",
     auth: "Too many attempts, please try again after 15 minutes",
-    resendOtp: "You can request a code at most 3 times per hour. Please try again later",
+    resendOtp: "Too many code requests. Maximum 3 emails per day allowed.",
     reaction: "Too many reactions too quickly, please slow down",
   },
   auth: {
@@ -54,8 +54,27 @@ export const enMessages = {
     emailVerifiedSuccess:
       "Email verified! Your application has been submitted for admin review",
     resendGeneric:
-      "If your email is registered and unverified in our system, a new verification code has been sent.",
-    otpCooldown: "Please wait 60 seconds before requesting another code",
+      "If your email is registered and unverified in our system, a new 3-minute verification code has been sent.",
+    otpCooldown: "Please wait 3 minutes before requesting another code",
+    otpCooldownWait: (seconds: number) => {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return mins > 0
+        ? `Please wait ${mins}m ${secs}s before requesting another code`
+        : `Please wait ${secs} seconds before requesting another code`;
+    },
+    otpDailyLimit:
+      "You have reached the daily limit of 3 email codes. Please try again after 24 hours.",
+    forgotGeneric:
+      "If an account exists with this email, a 6-digit password reset code (valid for 3 minutes) has been sent.",
+    resetOtpDeliveryFailed:
+      "Could not send the password reset email. Please try again shortly.",
+    resetOtpNotFound: "No active reset code found. Please request a new code",
+    resetOtpExpired: "Reset code has expired (3-minute limit). Please request a new code",
+    resetOtpMaxAttempts:
+      "Reset code invalidated after 5 failed attempts. Please request a new code",
+    passwordResetSuccess:
+      "Your password has been reset successfully. You can now log in with your new password.",
     invalidCredentials: "Incorrect email/phone number or password",
     statusPendingLogin: "Your application is still under review",
     statusRejectedLogin: "Your application was rejected",

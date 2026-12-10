@@ -19,7 +19,7 @@ import {
 } from "../services/token.service";
 import { deleteImage, uploadImage } from "../services/upload.service";
 import { disconnectRemovedUser } from "../services/chat.service";
-import { sendDeletionRequestedEmail, sendOtpEmail } from "../services/email";
+import { sendDeletionRequestedEmail, sendOtpEmail, sendPasswordResetOtpEmail } from "../services/email";
 import { DEFAULT_LOCALE, getMessages } from "../locales";
 import { AppError } from "../utils/AppError";
 import { sendSuccess } from "../utils/apiResponse";
@@ -27,10 +27,68 @@ import { catchAsync } from "../utils/catchAsync";
 import { serializeUser } from "../utils/serializers";
 import { normalizeBdPhone } from "../validators/auth.validator";
 
-const OTP_EXPIRY_MS = 10 * 60 * 1000;
-const OTP_COOLDOWN_MS = 60 * 1000;
+const OTP_EXPIRY_MS = 3 * 60 * 1000;
+const OTP_COOLDOWN_MS = 3 * 60 * 1000;
+const OTP_DAILY_WINDOW_MS = 24 * 60 * 60 * 1000;
+const MAX_OTP_DAILY = 3;
 const MAX_OTP_ATTEMPTS = 5;
 const MAX_SESSIONS_PER_USER = 20;
+
+function checkAndPrepareOtpQuota(params: {
+  windowStart?: Date;
+  dailyCount?: number;
+  lastSentAt?: Date;
+  now: Date;
+  locale: "en" | "bn";
+}) {
+  const m = getMessages(params.locale);
+  const { windowStart, dailyCount = 0, lastSentAt, now } = params;
+
+  const isWindowExpired =
+    !windowStart || now.getTime() - windowStart.getTime() >= OTP_DAILY_WINDOW_MS;
+  const effectiveWindowStart = isWindowExpired ? now : windowStart;
+  const effectiveCount = isWindowExpired ? 0 : dailyCount;
+
+  if (effectiveCount >= MAX_OTP_DAILY) {
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil(
+        (OTP_DAILY_WINDOW_MS - (now.getTime() - effectiveWindowStart.getTime())) /
+          1000
+      )
+    );
+    throw new AppError(m.auth.otpDailyLimit, 429, "OTP_DAILY_LIMIT_REACHED", {
+      retryAfterSeconds,
+      remainingToday: 0,
+    });
+  }
+
+  if (
+    lastSentAt &&
+    now.getTime() - lastSentAt.getTime() < OTP_COOLDOWN_MS
+  ) {
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((OTP_COOLDOWN_MS - (now.getTime() - lastSentAt.getTime())) / 1000)
+    );
+    throw new AppError(
+      m.auth.otpCooldownWait(retryAfterSeconds),
+      429,
+      "OTP_COOLDOWN",
+      {
+        retryAfterSeconds,
+        remainingToday: MAX_OTP_DAILY - effectiveCount,
+      }
+    );
+  }
+
+  const nextDailyCount = effectiveCount + 1;
+  return {
+    nextWindowStart: effectiveWindowStart,
+    nextDailyCount,
+    remainingToday: MAX_OTP_DAILY - nextDailyCount,
+  };
+}
 
 async function createUserSession(
   userId: Types.ObjectId | string,
@@ -138,6 +196,8 @@ export const register = catchAsync(async (req: Request, res: Response) => {
     otpExpiresAt: new Date(now.getTime() + OTP_EXPIRY_MS),
     otpAttempts: 0,
     otpLastSentAt: now,
+    otpDailyCount: 1,
+    otpWindowStart: now,
   });
 
   const emailSent = await sendOtpEmail(
@@ -150,6 +210,8 @@ export const register = catchAsync(async (req: Request, res: Response) => {
     user.otpHash = undefined;
     user.otpExpiresAt = undefined;
     user.otpLastSentAt = undefined;
+    user.otpDailyCount = 0;
+    user.otpWindowStart = undefined;
     await user.save({ validateBeforeSave: false });
     throw new AppError(
       m.auth.otpDeliveryFailed,
@@ -234,7 +296,8 @@ export const verifyEmail = catchAsync(async (req: Request, res: Response) => {
 });
 
 export const resendOtp = catchAsync(async (req: Request, res: Response) => {
-  const m = getMessages(req.locale || DEFAULT_LOCALE);
+  const locale = req.locale || DEFAULT_LOCALE;
+  const m = getMessages(locale);
   const { email } = req.body;
   const genericMessage = m.auth.resendGeneric;
 
@@ -244,21 +307,33 @@ export const resendOtp = catchAsync(async (req: Request, res: Response) => {
     return sendSuccess(res, { email }, genericMessage);
   }
 
-  if (
-    user.otpLastSentAt &&
-    Date.now() - user.otpLastSentAt.getTime() < OTP_COOLDOWN_MS
-  ) {
-    throw new AppError(m.auth.otpCooldown, 429, "OTP_COOLDOWN");
-  }
+  const now = new Date();
+  const prevSnapshot = {
+    otpHash: user.otpHash,
+    otpExpiresAt: user.otpExpiresAt,
+    otpAttempts: user.otpAttempts,
+    otpLastSentAt: user.otpLastSentAt,
+    otpDailyCount: user.otpDailyCount,
+    otpWindowStart: user.otpWindowStart,
+  };
+
+  const quota = checkAndPrepareOtpQuota({
+    windowStart: user.otpWindowStart,
+    dailyCount: user.otpDailyCount,
+    lastSentAt: user.otpLastSentAt,
+    now,
+    locale,
+  });
 
   const otp = generateNumericOtp();
   const otpHash = await bcrypt.hash(otp, 10);
-  const now = new Date();
 
   user.otpHash = otpHash;
   user.otpExpiresAt = new Date(now.getTime() + OTP_EXPIRY_MS);
   user.otpAttempts = 0;
   user.otpLastSentAt = now;
+  user.otpDailyCount = quota.nextDailyCount;
+  user.otpWindowStart = quota.nextWindowStart;
   await user.save({ validateBeforeSave: false });
 
   const emailSent = await sendOtpEmail(
@@ -268,10 +343,12 @@ export const resendOtp = catchAsync(async (req: Request, res: Response) => {
     user.preferredLang === "bn" ? "bn" : "en"
   );
   if (!emailSent) {
-    user.otpHash = undefined;
-    user.otpExpiresAt = undefined;
-    user.otpAttempts = 0;
-    user.otpLastSentAt = undefined;
+    user.otpHash = prevSnapshot.otpHash;
+    user.otpExpiresAt = prevSnapshot.otpExpiresAt;
+    user.otpAttempts = prevSnapshot.otpAttempts;
+    user.otpLastSentAt = prevSnapshot.otpLastSentAt;
+    user.otpDailyCount = prevSnapshot.otpDailyCount;
+    user.otpWindowStart = prevSnapshot.otpWindowStart;
     await user.save({ validateBeforeSave: false });
     throw new AppError(
       m.auth.otpDeliveryFailed,
@@ -281,7 +358,164 @@ export const resendOtp = catchAsync(async (req: Request, res: Response) => {
     );
   }
 
-  return sendSuccess(res, { email: user.email }, genericMessage);
+  return sendSuccess(
+    res,
+    {
+      email: user.email,
+      remainingToday: quota.remainingToday,
+      cooldownSeconds: Math.floor(OTP_COOLDOWN_MS / 1000),
+      expiresInSeconds: Math.floor(OTP_EXPIRY_MS / 1000),
+    },
+    genericMessage
+  );
+});
+
+/** পাসওয়ার্ড রিসেটের জন্য ৬ ডিজিটের কোড পাঠানো (দৈনিক ৩ বার ও ৩ মিনিট কুলডাউন আলাদা) */
+export const forgotPassword = catchAsync(
+  async (req: Request, res: Response) => {
+    const locale = req.locale || DEFAULT_LOCALE;
+    const m = getMessages(locale);
+    const { email } = req.body;
+    const genericMessage = m.auth.forgotGeneric;
+
+    const user = await User.findOne({
+      email: email.toLowerCase(),
+      isPlaceholder: { $ne: true },
+    });
+
+    if (!user || user.status === "rejected") {
+      return sendSuccess(
+        res,
+        {
+          email,
+          cooldownSeconds: Math.floor(OTP_COOLDOWN_MS / 1000),
+          expiresInSeconds: Math.floor(OTP_EXPIRY_MS / 1000),
+        },
+        genericMessage
+      );
+    }
+
+    const now = new Date();
+    const prevSnapshot = {
+      resetOtpHash: user.resetOtpHash,
+      resetOtpExpiresAt: user.resetOtpExpiresAt,
+      resetOtpAttempts: user.resetOtpAttempts,
+      resetOtpLastSentAt: user.resetOtpLastSentAt,
+      resetOtpDailyCount: user.resetOtpDailyCount,
+      resetOtpWindowStart: user.resetOtpWindowStart,
+    };
+
+    const quota = checkAndPrepareOtpQuota({
+      windowStart: user.resetOtpWindowStart,
+      dailyCount: user.resetOtpDailyCount,
+      lastSentAt: user.resetOtpLastSentAt,
+      now,
+      locale,
+    });
+
+    const otp = generateNumericOtp();
+    const otpHash = await bcrypt.hash(otp, 10);
+
+    user.resetOtpHash = otpHash;
+    user.resetOtpExpiresAt = new Date(now.getTime() + OTP_EXPIRY_MS);
+    user.resetOtpAttempts = 0;
+    user.resetOtpLastSentAt = now;
+    user.resetOtpDailyCount = quota.nextDailyCount;
+    user.resetOtpWindowStart = quota.nextWindowStart;
+    await user.save({ validateBeforeSave: false });
+
+    const emailSent = await sendPasswordResetOtpEmail(
+      user.email,
+      user.name,
+      otp,
+      user.preferredLang === "bn" ? "bn" : "en"
+    );
+    if (!emailSent) {
+      user.resetOtpHash = prevSnapshot.resetOtpHash;
+      user.resetOtpExpiresAt = prevSnapshot.resetOtpExpiresAt;
+      user.resetOtpAttempts = prevSnapshot.resetOtpAttempts;
+      user.resetOtpLastSentAt = prevSnapshot.resetOtpLastSentAt;
+      user.resetOtpDailyCount = prevSnapshot.resetOtpDailyCount;
+      user.resetOtpWindowStart = prevSnapshot.resetOtpWindowStart;
+      await user.save({ validateBeforeSave: false });
+      throw new AppError(
+        m.auth.resetOtpDeliveryFailed,
+        503,
+        "EMAIL_DELIVERY_FAILED"
+      );
+    }
+
+    return sendSuccess(
+      res,
+      {
+        email: user.email,
+        remainingToday: quota.remainingToday,
+        cooldownSeconds: Math.floor(OTP_COOLDOWN_MS / 1000),
+        expiresInSeconds: Math.floor(OTP_EXPIRY_MS / 1000),
+      },
+      genericMessage
+    );
+  }
+);
+
+/** OTP যাচাই করে নতুন পাসওয়ার্ড সেট করা */
+export const resetPassword = catchAsync(async (req: Request, res: Response) => {
+  const m = getMessages(req.locale || DEFAULT_LOCALE);
+  const { email, otp, newPassword } = req.body;
+
+  const user = await User.findOne({
+    email: email.toLowerCase(),
+    isPlaceholder: { $ne: true },
+  }).select("+resetOtpHash +password");
+
+  if (!user || !user.resetOtpHash || !user.resetOtpExpiresAt) {
+    throw new AppError(m.auth.resetOtpNotFound, 400, "OTP_NOT_FOUND");
+  }
+
+  if (user.resetOtpExpiresAt.getTime() < Date.now()) {
+    user.resetOtpHash = undefined;
+    user.resetOtpExpiresAt = undefined;
+    user.resetOtpAttempts = 0;
+    await user.save({ validateBeforeSave: false });
+    throw new AppError(m.auth.resetOtpExpired, 400, "OTP_EXPIRED");
+  }
+
+  const isValidOtp = await bcrypt.compare(otp, user.resetOtpHash);
+  if (!isValidOtp) {
+    user.resetOtpAttempts = (user.resetOtpAttempts || 0) + 1;
+    if (user.resetOtpAttempts >= MAX_OTP_ATTEMPTS) {
+      user.resetOtpHash = undefined;
+      user.resetOtpExpiresAt = undefined;
+      user.resetOtpAttempts = 0;
+      await user.save({ validateBeforeSave: false });
+      throw new AppError(
+        m.auth.resetOtpMaxAttempts,
+        400,
+        "OTP_MAX_ATTEMPTS"
+      );
+    }
+
+    await user.save({ validateBeforeSave: false });
+    const remaining = MAX_OTP_ATTEMPTS - user.resetOtpAttempts;
+    throw new AppError(
+      m.auth.otpWrongRemaining(remaining),
+      400,
+      "OTP_INVALID"
+    );
+  }
+
+  user.password = newPassword;
+  user.resetOtpHash = undefined;
+  user.resetOtpExpiresAt = undefined;
+  user.resetOtpAttempts = 0;
+  user.refreshTokenHash = undefined;
+  user.prevRefreshTokenHash = undefined;
+  await user.save();
+
+  await RefreshSession.deleteMany({ user: user._id });
+  clearAuthCookies(res, req);
+
+  return sendSuccess(res, null, m.auth.passwordResetSuccess);
 });
 
 export const login = catchAsync(async (req: Request, res: Response) => {

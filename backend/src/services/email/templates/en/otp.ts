@@ -18,7 +18,7 @@ export function buildOtpEmailEn(name: string, otp: string) {
     </div>
 
     <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#E11D1D;font-weight:600;">
-      This code is valid for 10 minutes and can be tried up to 5 times.
+      This code is valid for 3 minutes and can be tried up to 5 times.
     </p>
     <p style="margin:0;font-size:13px;line-height:1.6;color:#64748B;">
       For your security, please do not share this code with anyone. If you did not submit this application, you may ignore this email.
@@ -33,6 +33,6 @@ export function buildOtpEmailEn(name: string, otp: string) {
       badgeColor: "#1F2A8A",
       bodyHtml,
     }),
-    text: `Assalamu Alaikum ${name}, your email verification code (OTP) is: ${otp}. Valid for 10 minutes.`,
+    text: `Assalamu Alaikum ${name}, your email verification code (OTP) is: ${otp}. Valid for 3 minutes.`,
   };
 }

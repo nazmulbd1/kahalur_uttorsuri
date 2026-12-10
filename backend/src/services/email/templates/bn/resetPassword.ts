@@ -1,0 +1,47 @@
+import { escapeHtml, renderBaseEmailBn } from "./base";
+
+const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+function toBn(val: string): string {
+  return val.replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
+}
+
+export function buildResetPasswordEmailBn(name: string, otp: string) {
+  const safeName = escapeHtml(name);
+  const safeOtp = escapeHtml(otp);
+  const otpBn = toBn(safeOtp);
+
+  const bodyHtml = `
+    <h2 style="margin:0 0 12px;font-size:20px;color:#0F172A;">আসসালামু আলাইকুম, ${safeName}</h2>
+    <p style="margin:0 0 18px;font-size:15px;line-height:1.7;color:#334155;">
+      <strong>আমরা কাহালুর উত্তরসূরী</strong>-তে আপনার পাসওয়ার্ড রিসেট করার অনুরোধ পাওয়া গেছে। নতুন পাসওয়ার্ড সেট করতে নিচের ৬ ডিজিটের কোডটি ব্যবহার করুন:
+    </p>
+
+    <div style="margin:22px 0;padding:20px;background-color:#F7F8FC;border:2px dashed #E11D1D;border-radius:14px;text-align:center;">
+      <div style="font-size:12px;color:#64748B;margin-bottom:6px;">পাসওয়ার্ড রিসেট কোড (OTP)</div>
+      <div style="font-size:34px;font-weight:800;letter-spacing:8px;color:#E11D1D;font-family:monospace;">
+        ${safeOtp}
+      </div>
+      <div style="margin-top:6px;font-size:13px;color:#0E9F5A;font-weight:600;">
+        (${otpBn})
+      </div>
+    </div>
+
+    <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#E11D1D;font-weight:600;">
+      এই কোডটি আগামী ৩ মিনিটের জন্য কার্যকর থাকবে এবং সর্বোচ্চ ৫ বার চেষ্টা করা যাবে।
+    </p>
+    <p style="margin:0;font-size:13px;line-height:1.6;color:#64748B;">
+      আপনি যদি পাসওয়ার্ড রিসেটের অনুরোধ না করে থাকেন, তবে এই ইমেইলটি উপেক্ষা করুন — আপনার অ্যাকাউন্ট নিরাপদ আছে।
+    </p>
+  `;
+
+  return {
+    subject: "পাসওয়ার্ড রিসেট কোড (OTP) - আমরা কাহালুর উত্তরসূরী",
+    html: renderBaseEmailBn({
+      title: "পাসওয়ার্ড রিসেট কোড",
+      badgeText: "পাসওয়ার্ড রিসেট",
+      badgeColor: "#E11D1D",
+      bodyHtml,
+    }),
+    text: `আসসালামু আলাইকুম ${name}, আপনার পাসওয়ার্ড রিসেট কোড: ${otp}। মেয়াদ ৩ মিনিট।`,
+  };
+}

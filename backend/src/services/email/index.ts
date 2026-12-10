@@ -1,6 +1,8 @@
 import { sendMailSafe } from "./mailer";
 import { buildOtpEmailEn } from "./templates/en/otp";
 import { buildOtpEmailBn } from "./templates/bn/otp";
+import { buildResetPasswordEmailEn } from "./templates/en/resetPassword";
+import { buildResetPasswordEmailBn } from "./templates/bn/resetPassword";
 import { buildApprovedEmailEn } from "./templates/en/approved";
 import { buildApprovedEmailBn } from "./templates/bn/approved";
 import { buildRejectedEmailEn } from "./templates/en/rejected";
@@ -21,6 +23,19 @@ export async function sendOtpEmail(
   lang: SupportedLocale = "en"
 ) {
   const tpl = lang === "bn" ? buildOtpEmailBn(name, otp) : buildOtpEmailEn(name, otp);
+  return sendMailSafe({ to, ...tpl });
+}
+
+export async function sendPasswordResetOtpEmail(
+  to: string,
+  name: string,
+  otp: string,
+  lang: SupportedLocale = "en"
+) {
+  const tpl =
+    lang === "bn"
+      ? buildResetPasswordEmailBn(name, otp)
+      : buildResetPasswordEmailEn(name, otp);
   return sendMailSafe({ to, ...tpl });
 }
 

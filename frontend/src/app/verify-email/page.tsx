@@ -30,6 +30,10 @@ import type { Locale } from "@/i18n/config";
 
 const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "true";
 
+// Backend-এর সাথে মিলিয়ে: OTP মেয়াদ ৩ মিনিট ও resend cooldown ৩ মিনিট
+const OTP_TTL_SECONDS = 180;
+const RESEND_COOLDOWN_SECONDS = 180;
+
 function maskEmail(email: string): string {
   const trimmed = email.trim();
   const atIndex = trimmed.indexOf("@");
@@ -43,13 +47,22 @@ function maskEmail(email: string): string {
 type ErrorKind = "wrong" | "expired" | "too_many" | "cooldown" | "generic";
 
 function classifyError(message: string): ErrorKind {
-  if (message.includes("৫ বার") || message.includes("বাতিল") || message.toLowerCase().includes("too many")) {
+  if (
+    message.includes("৫ বার") ||
+    message.includes("বাতিল") ||
+    message.includes("সীমা") ||
+    message.toLowerCase().includes("too many")
+  ) {
     return "too_many";
   }
   if (message.includes("মেয়াদ") || message.toLowerCase().includes("expir")) {
     return "expired";
   }
-  if (message.includes("৬০ সেকেন্ড") || message.includes("সর্বোচ্চ") || message.toLowerCase().includes("wait")) {
+  if (
+    message.includes("অপেক্ষা") ||
+    message.includes("সেকেন্ড") ||
+    message.toLowerCase().includes("wait")
+  ) {
     return "cooldown";
   }
   if (message.includes("ভুল") || message.toLowerCase().includes("invalid") || message.toLowerCase().includes("wrong")) {
@@ -76,9 +89,9 @@ function VerifyEmailContent() {
     message: string;
   } | null>(null);
 
-  const [otpSecondsLeft, setOtpSecondsLeft] = React.useState(600);
+  const [otpSecondsLeft, setOtpSecondsLeft] = React.useState(OTP_TTL_SECONDS);
   const [cooldown, setCooldown] = React.useState(
-    initialEmail && !canResendImmediately ? 60 : 0
+    initialEmail && !canResendImmediately ? RESEND_COOLDOWN_SECONDS : 0
   );
 
   const inputRefs = React.useRef<Array<HTMLInputElement | null>>([]);
@@ -234,8 +247,8 @@ function VerifyEmailContent() {
     try {
       const res = await resendOtp(email.trim());
       toast.success(res.message || t("toasts.resent"));
-      setCooldown(60);
-      setOtpSecondsLeft(600);
+      setCooldown(RESEND_COOLDOWN_SECONDS);
+      setOtpSecondsLeft(OTP_TTL_SECONDS);
       setDigits(["", "", "", "", "", ""]);
       inputRefs.current[0]?.focus();
     } catch (err: any) {

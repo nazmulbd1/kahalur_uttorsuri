@@ -112,6 +112,22 @@ export function createResendOtpSchema(locale: SupportedLocale = "en") {
   });
 }
 
+export function createForgotPasswordSchema(locale: SupportedLocale = "en") {
+  const v = getMessages(locale).validation;
+  return z.object({
+    email: z.string().trim().email(v.emailInvalid).toLowerCase(),
+  });
+}
+
+export function createResetPasswordSchema(locale: SupportedLocale = "en") {
+  const v = getMessages(locale).validation;
+  return z.object({
+    email: z.string().trim().email(v.emailInvalid).toLowerCase(),
+    otp: z.string().trim().regex(/^\d{6}$/, v.otpInvalid),
+    newPassword: z.string().min(6, v.newPasswordMin).max(100, v.passwordMax),
+  });
+}
+
 export function createDeleteAccountSchema(locale: SupportedLocale = "en") {
   const v = getMessages(locale).validation;
   return z.object({

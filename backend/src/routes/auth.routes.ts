@@ -10,9 +10,11 @@ import { validateBody } from "../middlewares/validate.middleware";
 import {
   createChangePasswordSchema,
   createDeleteAccountSchema,
+  createForgotPasswordSchema,
   createLoginSchema,
   createRegisterSchema,
   createResendOtpSchema,
+  createResetPasswordSchema,
   createUpdateProfileSchema,
   createVerifyEmailSchema,
 } from "../validators/auth.validator";
@@ -39,6 +41,20 @@ router.post(
   resendOtpLimiter,
   validateBody(createResendOtpSchema),
   authCtrl.resendOtp
+);
+
+router.post(
+  "/forgot-password",
+  resendOtpLimiter,
+  validateBody(createForgotPasswordSchema),
+  authCtrl.forgotPassword
+);
+
+router.post(
+  "/reset-password",
+  authLimiter,
+  validateBody(createResetPasswordSchema),
+  authCtrl.resetPassword
 );
 
 router.post(

@@ -179,13 +179,13 @@ export async function resendOtp(email: string): Promise<ApiResponse> {
     await new Promise((r) => setTimeout(r, 450));
     const key = email.trim().toLowerCase();
     const state = mockOtpState.get(key);
-    if (state && Date.now() - state.lastSentAt < 60 * 1000 && !state.invalidated) {
+    if (state && Date.now() - state.lastSentAt < 180 * 1000 && !state.invalidated) {
       throw {
         response: {
           status: 429,
           data: {
             success: false,
-            message: "অনুগ্রহ করে ৬০ সেকেন্ড অপেক্ষা করে আবার নতুন কোড চান।",
+            message: "আরেকটি কোড চাইতে অনুগ্রহ করে ৩ মিনিট অপেক্ষা করুন।",
           },
         },
       };
@@ -201,6 +201,52 @@ export async function resendOtp(email: string): Promise<ApiResponse> {
     );
   }
   const res = await apiClient.post("/auth/resend-otp", { email });
+  return res.data;
+}
+
+/** পাসওয়ার্ড রিসেটের জন্য ইমেইলে OTP পাঠানো (verify-এর কোটা থেকে আলাদা) */
+export async function forgotPassword(email: string): Promise<ApiResponse> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 500));
+    return successResponse(
+      {
+        email: email.trim().toLowerCase(),
+        cooldownSeconds: 180,
+        expiresInSeconds: 180,
+      },
+      "পাসওয়ার্ড রিসেট কোড পাঠানো হয়েছে (Mock OTP: 123456)"
+    );
+  }
+  const res = await apiClient.post("/auth/forgot-password", { email });
+  return res.data;
+}
+
+/** OTP যাচাই করে নতুন পাসওয়ার্ড সেট করা */
+export async function resetPassword(
+  email: string,
+  otp: string,
+  newPassword: string
+): Promise<ApiResponse> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 500));
+    if (otp.trim() !== "123456") {
+      throw {
+        response: {
+          status: 400,
+          data: {
+            success: false,
+            message: "ভুল বা মেয়াদোত্তীর্ণ রিসেট কোড। অনুগ্রহ করে আবার কোড পাঠান।",
+          },
+        },
+      };
+    }
+    return successResponse(null, "পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে");
+  }
+  const res = await apiClient.post("/auth/reset-password", {
+    email,
+    otp,
+    newPassword,
+  });
   return res.data;
 }
 

@@ -27,7 +27,7 @@ export function buildOtpEmailBn(name: string, otp: string) {
     </div>
 
     <p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#E11D1D;font-weight:600;">
-      এই কোডটি আগামী ১০ মিনিটের জন্য কার্যকর থাকবে এবং সর্বোচ্চ ৫ বার চেষ্টা করা যাবে।
+      এই কোডটি আগামী ৩ মিনিটের জন্য কার্যকর থাকবে এবং সর্বোচ্চ ৫ বার চেষ্টা করা যাবে।
     </p>
     <p style="margin:0;font-size:13px;line-height:1.6;color:#64748B;">
       নিরাপত্তার স্বার্থে কোডটি কারো সাথে শেয়ার করবেন না। আপনি যদি এই আবেদন না করে থাকেন, তবে অনুগ্রহ করে এই ইমেইলটি উপেক্ষা করুন।
@@ -42,6 +42,6 @@ export function buildOtpEmailBn(name: string, otp: string) {
       badgeColor: "#1F2A8A",
       bodyHtml,
     }),
-    text: `আসসালামু আলাইকুম ${name}, আপনার ইমেইল যাচাইকরণ কোড (OTP): ${otp}। মেয়াদ ১০ মিনিট।`,
+    text: `আসসালামু আলাইকুম ${name}, আপনার ইমেইল যাচাইকরণ কোড (OTP): ${otp}। মেয়াদ ৩ মিনিট।`,
   };
 }

@@ -240,6 +240,14 @@ function LoginContent() {
               {errors.password && (
                 <p className="mt-1 text-xs text-accent">{errors.password.message}</p>
               )}
+              <div className="mt-2 flex justify-end">
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  {t("forgotLink")}
+                </Link>
+              </div>
             </div>
 
             <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
