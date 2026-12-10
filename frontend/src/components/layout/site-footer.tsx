@@ -83,7 +83,7 @@ export function SiteFooter() {
               {tCommon("footer.description")}
             </p>
             <a
-              href="https://www.facebook.com/groups/kahaluruttorsuri"
+              href="https://www.facebook.com/groups/2590667441193538"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/5"
