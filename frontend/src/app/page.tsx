@@ -173,7 +173,7 @@ export default async function HomePage() {
   const devName = dev?.name?.trim() || "";
 
   return (
-    <div className="flex flex-col gap-10 pb-2 sm:gap-10 sm:pb-2">
+    <div className="flex flex-col gap-10 pb-2 sm:gap-8 sm:pb-2">
       {/* ============ HERO ============ */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 -z-10">

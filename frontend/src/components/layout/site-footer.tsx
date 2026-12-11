@@ -72,8 +72,8 @@ export function SiteFooter() {
   ];
 
   return (
-    <footer className="mt-16 border-t border-border bg-card">
-      <div className="container mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+    <footer className="mt-6 border-t border-border bg-card">
+      <div className="container mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10">
         {/* Main grid: 2 cols (mobile/tablet) → 12 cols (desktop) */}
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-8 lg:grid-cols-12">
           {/* Brand (mobile: full width) */}
