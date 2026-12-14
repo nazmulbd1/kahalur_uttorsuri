@@ -6,6 +6,7 @@ import { ThemeProvider } from "next-themes";
 import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
 import { Toaster } from "@/components/ui/toaster";
 import { SocketProvider } from "@/components/providers/socket-provider";
+import { ServerWakeUp } from "@/components/providers/server-wakeup";
 import type { Locale } from "@/i18n/config";
 
 function makeQueryClient() {
@@ -50,6 +51,7 @@ export function Providers({
           disableTransitionOnChange
         >
           <SocketProvider>{children}</SocketProvider>
+          <ServerWakeUp />
           <Toaster position="top-center" richColors />
         </ThemeProvider>
       </QueryClientProvider>

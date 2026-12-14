@@ -63,6 +63,11 @@ const nextConfig: NextConfig = {
         source: "/uploads/:path*",
         destination: `${backendUrl}/uploads/:path*`,
       },
+      // Backend /health endpoint — frontend থেকে cold-start ping এর জন্য
+      {
+        source: "/api/health",
+        destination: `${backendUrl}/health`,
+      },
     ];
   },
   images: {
