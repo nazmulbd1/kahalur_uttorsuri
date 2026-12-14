@@ -12,6 +12,7 @@ import {
   removeModerator,
   updateMemberProfile,
 } from "@/lib/api/admin";
+import { toEnDigits } from "@/lib/utils/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -250,7 +251,7 @@ export default function MembersPage() {
                         />
                         <div>
                           <p className="font-medium">{m.name}</p>
-                          <p className="text-xs text-muted-foreground">{m.phone}</p>
+                          <p className="text-xs text-muted-foreground">{toEnDigits(m.phone)}</p>
                         </div>
                       </div>
                     </TableCell>
@@ -350,7 +351,7 @@ export default function MembersPage() {
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <InfoField label={tProfile("phone")} value={selected.phone} />
+                <InfoField label={tProfile("phone")} value={toEnDigits(selected.phone)} />
                 <InfoField label={tProfile("email")} value={selected.email} />
                 <InfoField label={tProfile("fatherName")} value={selected.fatherName || "-"} />
                 <InfoField label={tProfile("dateOfBirth")} value={selected.dateOfBirth || "-"} />

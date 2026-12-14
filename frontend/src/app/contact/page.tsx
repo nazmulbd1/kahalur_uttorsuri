@@ -107,7 +107,7 @@ export default function ContactPage() {
                 <div>
                   <h3 className="font-bold">{t("phoneLabel")}</h3>
                   <p className="text-sm text-muted-foreground">
-                    {settings?.phone || tFooter("phone")}
+                    {toEnDigits(settings?.phone ?? "") || tFooter("phone")}
                   </p>
                 </div>
               </div>

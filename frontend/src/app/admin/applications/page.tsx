@@ -36,7 +36,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Avatar } from "@/components/ui/avatar";
-import { formatDate } from "@/lib/utils/format";
+import { formatDate, toEnDigits } from "@/lib/utils/format";
 import {
   PROFILE_OPTION_GROUPS,
   type ProfileOptionGroup,
@@ -180,7 +180,7 @@ export default function ApplicationsPage() {
                 return (
                   <TableRow key={app._id}>
                     <TableCell className="font-medium">{app.name}</TableCell>
-                    <TableCell>{app.phone}</TableCell>
+                    <TableCell>{toEnDigits(app.phone)}</TableCell>
                     <TableCell className="hidden md:table-cell">{app.profession}</TableCell>
                     <TableCell>
                       <Badge variant={cfg.variant as any}>{cfg.label}</Badge>
@@ -235,7 +235,7 @@ export default function ApplicationsPage() {
                 </div>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <DetailField label={t("colPhone")} value={selected.phone} />
+                <DetailField label={t("colPhone")} value={toEnDigits(selected.phone)} />
                 <DetailField label={tCommon("footer.email")} value={selected.email} />
                 <DetailField label={t("dob")} value={formatDate(selected.dateOfBirth, locale)} />
                 <DetailField label={t("bloodGroup")} value={selected.bloodGroup} />

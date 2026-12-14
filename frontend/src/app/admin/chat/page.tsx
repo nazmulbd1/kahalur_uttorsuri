@@ -46,7 +46,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
-import { formatNumber, formatTime, formatLastActive, timeAgo } from "@/lib/utils/format";
+import { formatNumber, formatTime, formatLastActive, timeAgo, toEnDigits } from "@/lib/utils/format";
 import { toast } from "sonner";
 import type { ChatMember, ChatMessage, User } from "@/types";
 import type { Locale } from "@/i18n/config";
@@ -273,7 +273,7 @@ export default function AdminChatPage() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{u.name}</p>
-                        <p className="text-xs text-muted-foreground">{u.phone}</p>
+                        <p className="text-xs text-muted-foreground">{toEnDigits(u.phone)}</p>
                         <div className="mt-1 flex flex-wrap items-center gap-2">
                           <Badge
                             variant={

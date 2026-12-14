@@ -9,6 +9,7 @@ import {
   makeModerator,
   removeModerator,
 } from "@/lib/api/admin";
+import { toEnDigits } from "@/lib/utils/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -111,7 +112,7 @@ export default function ModeratorsPage() {
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-bold">{m.name}</p>
-                      <p className="text-xs text-muted-foreground">{m.phone}</p>
+                      <p className="text-xs text-muted-foreground">{toEnDigits(m.phone)}</p>
                       <Badge variant="secondary" className="mt-1">
                         <ShieldCheck className="mr-1 h-3 w-3" /> {tRoles("moderator")}
                       </Badge>
@@ -158,7 +159,7 @@ export default function ModeratorsPage() {
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-bold">{m.name}</p>
-                      <p className="text-xs text-muted-foreground">{m.phone}</p>
+                      <p className="text-xs text-muted-foreground">{toEnDigits(m.phone)}</p>
                     </div>
                     <Button
                       size="sm"

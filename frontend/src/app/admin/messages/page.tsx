@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils/cn";
-import { formatDateTime, timeAgo } from "@/lib/utils/format";
+import { formatDateTime, timeAgo, toEnDigits } from "@/lib/utils/format";
 import type { ContactMessage } from "@/types";
 import type { Locale } from "@/i18n/config";
 
@@ -293,7 +293,7 @@ export default function MessagesPage() {
                 <DetailField
                   icon={<Phone className="h-3.5 w-3.5" />}
                   label={t("phone")}
-                  value={selected.phone || "-"}
+                  value={selected.phone ? toEnDigits(selected.phone) : "-"}
                 />
               </div>
 
