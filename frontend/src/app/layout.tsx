@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Hind_Siliguri, Inter } from "next/font/google";
+import { Hind_Siliguri, Inter, Anek_Bangla } from "next/font/google";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import "./globals.css";
 import { Providers } from "@/components/providers";
@@ -22,6 +22,13 @@ const hindSiliguri = Hind_Siliguri({
   variable: "--font-hind",
   subsets: ["bengali", "latin"],
   weight: ["300", "400", "500", "600", "700"],
+  display: "swap",
+});
+
+const anekBangla = Anek_Bangla({
+  variable: "--font-anek",
+  subsets: ["bengali"],
+  weight: ["700"],
   display: "swap",
 });
 
@@ -104,7 +111,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`${inter.variable} ${hindSiliguri.variable} h-full`}
+      className={`${inter.variable} ${hindSiliguri.variable} ${anekBangla.variable} h-full`}
     >
       <body
         suppressHydrationWarning
