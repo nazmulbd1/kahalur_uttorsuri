@@ -95,8 +95,8 @@ const siteSettingsSchema = new Schema<ISiteSettings>(
     },
     foundedYear: { type: String, default: "2020" },
     contact: {
-      phone: { type: String, default: "01711-223344" },
-      email: { type: String, default: "info@kahaluruttorsuri.org" },
+      phone: { type: String, default: "01721-874875" },
+      email: { type: String, default: "kahaluruttorsuri@gmail.com" },
       address: {
         type: localizedSchema,
         default: () => ({
